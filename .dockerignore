@@ -1,0 +1,27 @@
+# Node.js
+**/node_modules
+**/dist
+**/build
+.pnpm-store
+
+# Python
+**/__pycache__
+**/.venv
+**/.pytest_cache
+**/.ruff_cache
+**/*.pyc
+**/*.pyo
+**/*.pyd
+
+# Git
+.git
+.gitignore
+
+# Docker
+Dockerfile
+docker-compose.yml
+
+# Project specific
+media/
+assets/
+apps/api/alembic/versions/__pycache__
