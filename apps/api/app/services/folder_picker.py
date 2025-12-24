@@ -1,3 +1,4 @@
+import os
 import platform
 import subprocess
 from pathlib import Path
@@ -5,6 +6,11 @@ from pathlib import Path
 
 class FolderPickerError(RuntimeError):
     pass
+
+
+def is_running_in_docker() -> bool:
+    """Check if the process is running inside a Docker container."""
+    return os.path.exists("/.dockerenv")
 
 
 def pick_directory(initial_path: str | None = None) -> str | None:
@@ -136,6 +142,12 @@ def _pick_directory_linux(initial_path: str | None) -> str | None:
             return _normalize_selected_path(result.stdout.strip())
         if result.returncode == 1:
             return None
+
+    if is_running_in_docker():
+        raise FolderPickerError(
+            "Native folder picker is unavailable inside a Docker container. "
+            "Please enter the folder path manually in the settings field."
+        )
 
     raise FolderPickerError(
         "No supported folder picker found. Install zenity or kdialog."

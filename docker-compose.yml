@@ -26,7 +26,7 @@ services:
       - MEDIA_ROOT=/app/media
       - ALLOWED_ORIGINS=["http://localhost:5001"]
     volumes:
-      - ./media:/app/media
+      - /Users/aa/Library/CloudStorage/OneDrive-MSFT/:/app/media
     depends_on:
       db:
         condition: service_healthy
