@@ -54,7 +54,7 @@ If you are on macOS or Windows and want to use the native folder picker, you sho
 
 3.  **Start the server**:
     ```bash
-    uv run uvicorn app.main:app --reload --port 8001
+    uv run main.py
     ```
 
 ### Frontend (Web)
