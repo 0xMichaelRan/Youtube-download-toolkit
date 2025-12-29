@@ -439,7 +439,7 @@ a {
   display: flex;
   flex-wrap: wrap;
   gap: 24px;
-  align-items: flex-start;
+  align-items: stretch;
   position: relative;
 }
 
@@ -1602,7 +1602,7 @@ a {
   }
   
   .summary-strip-wide > * {
-    flex: 0 0 80%;
+    flex: 0 0 min(220px, 80%);
     min-width: 200px;
     scroll-snap-align: start;
   }
@@ -1619,6 +1619,10 @@ a {
 @media (max-width: 860px) {
   :root {
     --overlay-bottom-offset: 20px;
+  }
+
+  .playlist-page {
+    gap: 20px;
   }
 
   .app-shell {
@@ -1714,6 +1718,12 @@ a {
     padding: 24px;
   }
 
+  .playlist-rail,
+  .detail-panel {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
   .summary-strip,
   .field-grid,
   .overview-grid {
@@ -1727,11 +1737,13 @@ a {
   .toolbar-row,
   .playlist-rail-header,
   .playlist-rail-actions,
+  .detail-actions,
   .detail-heading-row,
   .modal-header,
   .mobile-nav-header,
   .status-toggle-row {
     flex-direction: column;
+    align-items: stretch;
   }
 
   .playlist-card-shell,
@@ -1740,6 +1752,44 @@ a {
   .selected-summary,
   .detail-content-grid {
     grid-template-columns: 1fr;
+  }
+
+  .playlist-rail-actions {
+    align-items: stretch;
+  }
+
+  .playlist-rail-actions .icon-toolbar-button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .detail-actions > * {
+    flex-basis: 100%;
+  }
+
+  .detail-header-controls {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .summary-action-button {
+    width: 100%;
+  }
+
+  .tab-row,
+  .filter-row {
+    width: 100%;
+  }
+
+  .detail-content-tab-row,
+  .detail-video-filter-row {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .tab-button,
+  .filter-chip {
+    flex: 1 1 140px;
   }
 
   .card-actions-compact {
@@ -1783,6 +1833,10 @@ a {
     --overlay-bottom-offset: 12px;
   }
 
+  .playlist-page {
+    gap: 16px;
+  }
+
   .content {
     padding: 14px;
   }
@@ -1794,6 +1848,16 @@ a {
   .panel {
     padding: 18px;
     border-radius: 22px;
+  }
+
+  .playlist-rail-header,
+  .playlist-rail-actions,
+  .detail-actions,
+  .detail-heading-row,
+  .modal-header,
+  .mobile-nav-header,
+  .status-toggle-row {
+    gap: 10px;
   }
 
   .modal-panel {
@@ -1810,6 +1874,36 @@ a {
     flex-direction: column;
   }
 
+  .detail-actions > *,
+  .filter-chip,
+  .tab-button,
+  .modal-close,
+  .primary-button,
+  .secondary-button,
+  .summary-action-button,
+  .playlist-rail-actions .icon-toolbar-button {
+    width: 100%;
+  }
+
+  .detail-actions,
+  .playlist-rail-actions {
+    align-items: stretch;
+  }
+
+  .playlist-rail-actions .icon-toolbar-button {
+    min-width: 0;
+  }
+
+  .tab-row,
+  .filter-row {
+    flex-direction: column;
+  }
+
+  .tab-button,
+  .filter-chip {
+    flex-basis: auto;
+  }
+
   .activity-overlay {
     left: 14px;
     right: auto;
@@ -1821,5 +1915,9 @@ a {
   .folder-path-row {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .playlist-list {
+    margin-top: 20px;
   }
 }
