@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { ActivityResponse } from "../../api/client";
 import {
@@ -315,6 +316,8 @@ function getVideoStatusLabel(video: {
 }
 
 export function PlaylistsPage() {
+  const navigate = useNavigate();
+  const { playlistId } = useParams<{ playlistId: string }>();
   const { data, isLoading, isError, error } = usePlaylists();
   const cookieBrowsers = useCookieBrowsers();
   const videos = useVideos();
@@ -330,7 +333,6 @@ export function PlaylistsPage() {
   const deletePlaylist = useDeletePlaylist();
   const [form, setForm] = useState<FormState>(initialFormState);
   const [editForm, setEditForm] = useState<FormState>(initialFormState);
-  const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
   const [playlistFilter, setPlaylistFilter] = useState<PlaylistFilter>("active");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
@@ -349,6 +351,8 @@ export function PlaylistsPage() {
     overlayLeft: number;
     bottomOffset: number;
   } | null>(null);
+  const selectedPlaylistId = playlistId ?? null;
+  const isDetailRoute = Boolean(playlistId);
   const selectedVideos = usePlaylistVideos(selectedPlaylistId);
   const selectedPlaylist = data?.items.find((playlist) => playlist.id === selectedPlaylistId) ?? null;
   const selectedPlaylistSourceUrl = selectedPlaylist ? toPlaylistUrl(selectedPlaylist.source_url) : "";
@@ -432,19 +436,6 @@ export function PlaylistsPage() {
     }
     videoStatsByPlaylist.set(video.playlist_id, current);
   });
-
-  useEffect(() => {
-    if (!visiblePlaylists.length) {
-      setSelectedPlaylistId(null);
-      return;
-    }
-
-    if (selectedPlaylistId && visiblePlaylists.some((playlist) => playlist.id === selectedPlaylistId)) {
-      return;
-    }
-
-    setSelectedPlaylistId(visiblePlaylists[0].id);
-  }, [selectedPlaylistId, visiblePlaylists]);
 
   useEffect(() => {
     if (!selectedPlaylist) {
@@ -622,10 +613,10 @@ export function PlaylistsPage() {
       active: true,
       playlist_id: null,
     });
-    setSelectedPlaylistId(created.id);
     await syncPlaylist.mutateAsync(created.id);
     setForm(initialFormState);
     setIsCreateModalOpen(false);
+    navigate(`/playlists/${created.id}`);
   }
 
   async function handleUpdateSelectedPlaylist(event: FormEvent<HTMLFormElement>) {
@@ -652,7 +643,7 @@ export function PlaylistsPage() {
     }
 
     await deletePlaylist.mutateAsync(selectedPlaylistId);
-    setSelectedPlaylistId(null);
+    navigate("/playlists");
   }
 
   async function handleToggleSelectedPlaylistActive() {
@@ -714,7 +705,7 @@ export function PlaylistsPage() {
 
   return (
     <>
-      <div className="playlist-page">
+      <div className={`playlist-page ${isDetailRoute ? "playlist-detail-page" : "playlist-list-page"}`}>
         {hasActivity && activityData && (
           <section
             ref={activityOverlayRef}
@@ -786,6 +777,7 @@ export function PlaylistsPage() {
           </section>
         )}
 
+        {!isDetailRoute && (
         <section className="panel panel-spacious playlist-rail">
           <div className="playlist-rail-header">
             <div>
@@ -900,8 +892,8 @@ export function PlaylistsPage() {
                         className="playlist-card-body"
                         type="button"
                         onClick={() => {
-                          setSelectedPlaylistId(playlist.id);
                           setDetailContentTab("settings");
+                          navigate(`/playlists/${playlist.id}`);
                         }}
                       >
                         <div className="card-topline">
@@ -977,14 +969,17 @@ export function PlaylistsPage() {
             </p>
           )}
         </section>
+        )}
 
+        {isDetailRoute && (
         <section className="panel panel-spacious detail-panel">
           {selectedPlaylist ? (
             <>
               <div className="selected-playlist-shell">
                 <div className="detail-hero detail-hero-card">
                   <div className="detail-hero-copy">
-                    <div className="eyebrow">Selected</div>
+                    <Link className="detail-back-link" to="/playlists">← All playlists</Link>
+                    <div className="eyebrow">Playlist details</div>
                     <div className="detail-heading-row">
                       <h2 className="detail-title">{selectedPlaylist.title}</h2>
                       <span className={`status-chip ${selectedPlaylist.active ? "status-chip-active" : "status-chip-inactive"}`}>
@@ -1332,12 +1327,14 @@ export function PlaylistsPage() {
             </>
           ) : (
             <>
-              <div className="eyebrow">Selected</div>
-              <h2 className="detail-title">Choose a playlist</h2>
-              <p className="hint">Select one from the left to inspect videos, downloads, and settings.</p>
+              <Link className="detail-back-link" to="/playlists">← All playlists</Link>
+              <div className="eyebrow">Playlist details</div>
+              <h2 className="detail-title">Playlist not found</h2>
+              <p className="hint">Return to the playlist list and choose an available library.</p>
             </>
           )}
         </section>
+        )}
       </div>
 
       {isDownloadModalOpen && selectedPlaylist && (
