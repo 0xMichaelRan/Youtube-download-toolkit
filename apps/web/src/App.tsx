@@ -4,6 +4,7 @@ import { NavLink, Route, Routes } from "react-router-dom";
 import { fetchHealth } from "./api/client";
 import { useAppHealth } from "./features/health/use-app-health";
 import { PlaylistsPage } from "./features/playlists/playlists-page";
+import { AuthorsPage } from "./features/authors/authors-page";
 
 type NavItem = {
   to: string;
@@ -71,87 +72,171 @@ const navItems: NavItem[] = [
     to: "/",
     label: "Overview",
     shortLabel: "Home",
-    description: "Status and system health",
+    description: "System dashboard",
     icon: <OverviewIcon />,
   },
   {
     to: "/playlists",
     label: "Playlists",
     shortLabel: "Lists",
-    description: "Track and sync libraries",
+    description: "Manage collections",
     icon: <PlaylistIcon />,
+  },
+  {
+    to: "/authors",
+    label: "Authors",
+    shortLabel: "Users",
+    description: "Follow channels",
+    icon: <OverviewIcon />, // Will replace with UserIcon later
+  },
+  {
+    to: "/queue",
+    label: "Queue",
+    shortLabel: "Jobs",
+    description: "Active downloads",
+    icon: <RefreshIcon isSpinning={false} />, // Will replace with QueueIcon later
   },
   {
     to: "/settings",
     label: "Settings",
     shortLabel: "Setup",
-    description: "Configure local defaults",
+    description: "System config",
     icon: <SettingsIcon />,
   },
 ];
+
+function SearchIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="11" cy="11" r="8"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+  );
+}
+
+function RefreshIcon({ isSpinning }: { isSpinning?: boolean }) {
+  return (
+    <svg 
+      className={isSpinning ? "spin" : ""} 
+      viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"
+    >
+      <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+    </svg>
+  );
+}
 
 function HomePage() {
   const { data, isLoading, isError } = useAppHealth();
 
   return (
-    <section className="panel">
-      <div className="eyebrow">Local media manager</div>
-      <h1>yt-down</h1>
-      <p className="lede">
-        Track playlists, detect new uploads, and manage local downloads from one UI.
-      </p>
-      <div className="status-card">
-        <span className="status-label">API status</span>
-        {isLoading && <strong>Checking...</strong>}
-        {isError && <strong>Unavailable</strong>}
-        {data && (
-          <strong>
-            {data.status} / {data.environment}
-          </strong>
-        )}
-      </div>
-      <p className="hint">Expected API base URL: {fetchHealth.endpoint}</p>
-    </section>
+    <div className="home-dashboard">
+      <section className="metric-cards-grid">
+        <article className="metric-card">
+          <span className="metric-card-value">{isLoading ? "..." : "Online"}</span>
+          <span className="metric-card-label">System Status</span>
+        </article>
+        <article className="metric-card accent-blue">
+          <span className="metric-card-value">{data?.environment ?? "..."}</span>
+          <span className="metric-card-label">Environment</span>
+        </article>
+        <article className="metric-card accent-yellow">
+          <span className="metric-card-value">0</span>
+          <span className="metric-card-label">Active Jobs</span>
+        </article>
+        <article className="metric-card accent-red">
+          <span className="metric-card-value">0</span>
+          <span className="metric-card-label">Alerts</span>
+        </article>
+      </section>
+
+      <section className="feature-panel grid-bg">
+        <div className="feature-panel-header">
+          <div className="feature-panel-title">
+            <h2>Welcome to yt-down</h2>
+            <p>Track playlists, detect new uploads, and manage local downloads from one UI.</p>
+          </div>
+          <button className="primary-button">Quick Guide</button>
+        </div>
+
+        <div className="collection-list">
+          <div className="collection-row">
+            <div className="collection-row-left">
+              <div className="collection-row-icon" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                <PlaylistIcon />
+              </div>
+              <div className="collection-row-info">
+                <div className="collection-row-title">Explore Playlists</div>
+                <div className="collection-row-meta">Sync your favorite YouTube collections to local storage.</div>
+              </div>
+            </div>
+            <NavLink to="/playlists" className="secondary-button" style={{ minHeight: '32px', padding: '0 12px', display: 'flex', alignItems: 'center', fontSize: '0.85rem' }}>Show me how</NavLink>
+          </div>
+          <div className="collection-row">
+            <div className="collection-row-left">
+              <div className="collection-row-icon" style={{ background: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6' }}>
+                <OverviewIcon />
+              </div>
+              <div className="collection-row-info">
+                <div className="collection-row-title">Follow Authors</div>
+                <div className="collection-row-meta">Stay updated with new videos from your favorite creators.</div>
+              </div>
+            </div>
+            <NavLink to="/authors" className="secondary-button" style={{ minHeight: '32px', padding: '0 12px', display: 'flex', alignItems: 'center', fontSize: '0.85rem' }}>Show me how</NavLink>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }
 
 function PlaceholderPage({ title, description }: { title: string; description: string }) {
   return (
-    <section className="panel">
-      <div className="eyebrow">Planned screen</div>
-      <h1>{title}</h1>
-      <p className="lede">{description}</p>
+    <section className="feature-panel grid-bg">
+      <div className="feature-panel-header">
+        <div className="feature-panel-title">
+          <h2>{title}</h2>
+          <p>{description}</p>
+        </div>
+      </div>
+      <div style={{ padding: '40px', textAlign: 'center', color: 'var(--muted)', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px dashed var(--panel-border)' }}>
+        This feature is currently under development.
+      </div>
     </section>
   );
 }
 
-function Navigation({
-  collapsed,
-  mobile,
-  onNavigate,
-}: {
-  collapsed: boolean;
-  mobile?: boolean;
-  onNavigate?: () => void;
-}) {
+function TopBar() {
   return (
-    <nav className={`nav ${mobile ? "nav-mobile" : ""}`}>
+    <header className="topbar">
+      <div className="topbar-left">
+        <div className="brand-lockup" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="brand-logo" style={{ width: 32, height: 32, borderRadius: 8, fontSize: '0.8rem', background: 'var(--accent)', color: 'white', display: 'grid', placeItems: 'center', fontWeight: 700 }}>YD</div>
+          <span style={{ fontWeight: 700, fontSize: '1.1rem', letterSpacing: '-0.02em', color: 'var(--ink)' }}>yt-down</span>
+        </div>
+        <div className="topbar-search">
+          <SearchIcon />
+          <input type="text" placeholder="Search videos, playlists..." />
+        </div>
+      </div>
+      <div className="topbar-right">
+        <button className="secondary-button" style={{ minHeight: '36px', padding: '0 12px', fontSize: '0.85rem' }}>Guides</button>
+        <div className="avatar" style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--panel-border)', display: 'grid', placeItems: 'center', fontWeight: 600, fontSize: '0.8rem', color: 'var(--muted)' }}>YS</div>
+      </div>
+    </header>
+  );
+}
+
+function SubNavBar() {
+  return (
+    <nav className="subnavbar">
       {navItems.map((item) => (
         <NavLink
           key={item.to}
           to={item.to}
           end={item.to === "/"}
-          className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
-          onClick={onNavigate}
-          title={collapsed && !mobile ? item.label : undefined}
+          className={({ isActive }) => `nav-tab ${isActive ? "active" : ""}`}
         >
-          <span className="nav-glyph" aria-hidden="true">
-            {item.icon}
-          </span>
-          <span className="nav-copy">
-            <strong>{item.label}</strong>
-            <small>{item.description}</small>
-          </span>
+          {item.label}
         </NavLink>
       ))}
     </nav>
@@ -159,132 +244,24 @@ function Navigation({
 }
 
 export function App() {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
-    () => typeof window !== "undefined" && window.innerWidth <= 1180
-  );
-  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-
-  useEffect(() => {
-    const mql = window.matchMedia("(max-width: 1180px)");
-    const handler = (e: MediaQueryListEvent) => {
-      setIsSidebarCollapsed(e.matches);
-    };
-    
-    // Modern browsers use addEventListener
-    if (mql.addEventListener) {
-      mql.addEventListener("change", handler);
-      return () => mql.removeEventListener("change", handler);
-    } else {
-      // Fallback for older browsers
-      mql.addListener(handler);
-      return () => mql.removeListener(handler);
-    }
-  }, []);
-
   return (
-    <div className={`app-shell ${isSidebarCollapsed ? "sidebar-collapsed" : ""}`}>
-      <aside className="sidebar">
-        <div className="brand-card">
-          <div className="brand-lockup">
-            <div className="brand-logo" aria-hidden="true">
-              YD
-            </div>
-            <div className="brand-copy">
-              <span className="brand-kicker">yt-down</span>
-              <strong>Library Console</strong>
-            </div>
-          </div>
-        </div>
-
-        <span className="nav-section-label">Workspace</span>
-        <Navigation collapsed={isSidebarCollapsed} />
-
-        <div className="sidebar-meta" aria-live="polite">
-          <div className="sidebar-meta-head">
-            <span className="status-label">Library mode</span>
-            <strong>Local-first</strong>
-          </div>
-          <p className="hint">Playlists, sync status, and downloads stay one click away.</p>
-          <button
-            className="sidebar-toggle sidebar-meta-toggle"
-            type="button"
-            onClick={() => setIsSidebarCollapsed((current) => !current)}
-            aria-label={isSidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
-            title={isSidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
-          >
-            <span className="sidebar-toggle-icon" aria-hidden="true">
-              <ChevronDoubleIcon collapsed={isSidebarCollapsed} />
-            </span>
-            <span className="sidebar-meta-toggle-label">
-              {isSidebarCollapsed ? "Expand rail" : "Collapse rail"}
-            </span>
-          </button>
-        </div>
-      </aside>
-
-      <div className="mobile-topbar">
-        <button
-          className="secondary-button mobile-menu-button"
-          type="button"
-          onClick={() => setIsMobileNavOpen(true)}
-          aria-label="Open navigation"
-        >
-          Menu
-        </button>
-        <div className="mobile-brand">
-          <div className="brand-logo" aria-hidden="true">
-            YD
-          </div>
-          <div>
-            <span className="brand-kicker">yt-down</span>
-            <strong>Library</strong>
-          </div>
-        </div>
-      </div>
-
-      {isMobileNavOpen && (
-        <div className="mobile-nav-layer" role="presentation" onClick={() => setIsMobileNavOpen(false)}>
-          <section
-            className="mobile-nav-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Navigation"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="mobile-nav-header">
-              <div className="mobile-brand">
-                <div className="brand-logo" aria-hidden="true">
-                  YD
-                </div>
-                <div>
-                  <span className="brand-kicker">yt-down</span>
-                  <strong>Navigate</strong>
-                </div>
-              </div>
-              <button
-                className="secondary-button mobile-menu-button"
-                type="button"
-                onClick={() => setIsMobileNavOpen(false)}
-              >
-                Close
-              </button>
-            </div>
-            <Navigation collapsed={false} mobile onNavigate={() => setIsMobileNavOpen(false)} />
-          </section>
-        </div>
-      )}
+    <div className="app-shell redesigned">
+      <TopBar />
+      <SubNavBar />
 
       <main className="content">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/playlists" element={<PlaylistsPage />} />
           <Route path="/playlists/:playlistId" element={<PlaylistsPage />} />
+          <Route path="/authors" element={<AuthorsPage />} />
+          <Route path="/queue" element={<PlaceholderPage title="Queue" description="View and manage active download jobs." />} />
           <Route
             path="/settings"
             element={
               <PlaceholderPage
                 title="Settings"
-                description="This is where MEDIA_ROOT and operational defaults will be configured."
+                description="Configure MEDIA_ROOT, API keys, and operational defaults."
               />
             }
           />
