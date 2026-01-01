@@ -1,11 +1,8 @@
 import {
-  CSSProperties,
   Dispatch,
   FormEvent,
-  PointerEvent as ReactPointerEvent,
   SetStateAction,
   useEffect,
-  useRef,
   useState,
 } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -340,17 +337,6 @@ export function PlaylistsPage() {
   const [videoDownloadFilter, setVideoDownloadFilter] = useState<VideoDownloadFilter>("all");
   const [downloadBatchSize, setDownloadBatchSize] = useState("5");
   const [downloadBrowser, setDownloadBrowser] = useState("round-robin");
-  const playlistListRef = useRef<HTMLDivElement | null>(null);
-  const activityOverlayRef = useRef<HTMLElement | null>(null);
-  const resizeSessionRef = useRef<{
-    axis: "width" | "height";
-    startX: number;
-    startY: number;
-    startWidth: number;
-    startHeight: number;
-    overlayLeft: number;
-    bottomOffset: number;
-  } | null>(null);
   const selectedPlaylistId = playlistId ?? null;
   const isDetailRoute = Boolean(playlistId);
   const selectedVideos = usePlaylistVideos(selectedPlaylistId);
@@ -388,12 +374,6 @@ export function PlaylistsPage() {
       tone: buildActivityTone(entry),
       command: buildActivityCommand(entry),
     }));
-  const [isActivityExpanded, setIsActivityExpanded] = useState(false);
-  const [playlistListWidth, setPlaylistListWidth] = useState<number | null>(null);
-  const [isActivityWidthManual, setIsActivityWidthManual] = useState(false);
-  const [activityOverlayWidth, setActivityOverlayWidth] = useState<number | null>(null);
-  const [activityOverlayHeight, setActivityOverlayHeight] = useState<number | null>(null);
-  const [activityResizeAxis, setActivityResizeAxis] = useState<"width" | "height" | null>(null);
   const browserOptions = cookieBrowsers.data?.options ?? [];
   const preferredDownloadBrowser = defaultDownloadBrowserValue(browserOptions);
   const supportedBrowserValues = browserOptions.map((option) => option.value);
@@ -470,121 +450,6 @@ export function PlaylistsPage() {
     const supportedValues = new Set(supportedBrowserValues);
     setDownloadBrowser((current) => (supportedValues.has(current) ? current : preferredDownloadBrowser));
   }, [cookieBrowsers.isSuccess, preferredDownloadBrowser, supportedBrowserKey]);
-
-  useEffect(() => {
-    if (activityData?.is_active && activityData.operation?.toLowerCase().includes("download")) {
-      setIsActivityExpanded(true);
-    }
-  }, [activityData]);
-
-  useEffect(() => {
-    const element = playlistListRef.current;
-    if (!element) {
-      return;
-    }
-
-    const updateWidth = () => {
-      const measured = element.getBoundingClientRect().width;
-      if (measured > 0) {
-        setPlaylistListWidth(Math.round(measured));
-      }
-    };
-    updateWidth();
-
-    if (typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", updateWidth);
-      return () => window.removeEventListener("resize", updateWidth);
-    }
-
-    const observer = new ResizeObserver(updateWidth);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!playlistListWidth || isActivityWidthManual) {
-      return;
-    }
-    setActivityOverlayWidth(playlistListWidth);
-  }, [playlistListWidth, isActivityWidthManual]);
-
-  useEffect(() => {
-    if (!activityResizeAxis) {
-      return;
-    }
-
-    function onPointerMove(event: PointerEvent) {
-      const session = resizeSessionRef.current;
-      if (!session) {
-        return;
-      }
-
-      event.preventDefault();
-      if (session.axis === "width") {
-        const minWidth = 280;
-        const maxWidth = Math.max(minWidth, Math.floor(window.innerWidth - session.overlayLeft - 14));
-        const nextWidth = session.startWidth + (event.clientX - session.startX);
-        const clampedWidth = Math.min(maxWidth, Math.max(minWidth, nextWidth));
-        setActivityOverlayWidth(clampedWidth);
-        setIsActivityWidthManual(true);
-        return;
-      }
-
-      const minHeight = 160;
-      const maxHeight = Math.max(minHeight, Math.floor(window.innerHeight - session.bottomOffset - 72));
-      const nextHeight = session.startHeight - (event.clientY - session.startY);
-      const clampedHeight = Math.min(maxHeight, Math.max(minHeight, nextHeight));
-      setActivityOverlayHeight(clampedHeight);
-    }
-
-    function onPointerEnd() {
-      resizeSessionRef.current = null;
-      setActivityResizeAxis(null);
-    }
-
-    window.addEventListener("pointermove", onPointerMove, { passive: false });
-    window.addEventListener("pointerup", onPointerEnd);
-    window.addEventListener("pointercancel", onPointerEnd);
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerEnd);
-      window.removeEventListener("pointercancel", onPointerEnd);
-    };
-  }, [activityResizeAxis]);
-
-  function getOverlayBottomOffsetPx() {
-    const value = getComputedStyle(document.documentElement).getPropertyValue("--overlay-bottom-offset").trim();
-    const parsed = Number.parseFloat(value);
-    return Number.isFinite(parsed) ? parsed : 34;
-  }
-
-  function handleResizeStart(axis: "width" | "height") {
-    return (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (!isActivityExpanded || !activityOverlayRef.current) {
-        return;
-      }
-
-      const rect = activityOverlayRef.current.getBoundingClientRect();
-      resizeSessionRef.current = {
-        axis,
-        startX: event.clientX,
-        startY: event.clientY,
-        startWidth: rect.width,
-        startHeight: rect.height,
-        overlayLeft: rect.left,
-        bottomOffset: getOverlayBottomOffsetPx(),
-      };
-      setActivityResizeAxis(axis);
-    };
-  }
-
-  const activityOverlayStyle: CSSProperties = {};
-  if (isActivityExpanded && activityOverlayWidth) {
-    activityOverlayStyle.width = `${Math.round(activityOverlayWidth)}px`;
-  }
-  if (isActivityExpanded && activityOverlayHeight) {
-    activityOverlayStyle.height = `${Math.round(activityOverlayHeight)}px`;
-  }
 
   function updateField<K extends keyof FormState>(field: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -674,7 +539,6 @@ export function PlaylistsPage() {
   function handleOpenDownloadModal() {
     setDownloadBatchSize("5");
     setDownloadBrowser(preferredDownloadBrowser);
-    setIsActivityExpanded(false);
     setIsDownloadModalOpen(true);
   }
 
@@ -706,77 +570,6 @@ export function PlaylistsPage() {
   return (
     <>
       <div className={`playlist-page ${isDetailRoute ? "playlist-detail-page" : "playlist-list-page"}`}>
-        {hasActivity && activityData && (
-          <section
-            ref={activityOverlayRef}
-            className={`activity-overlay ${activityData.is_active ? "activity-overlay-live" : ""} ${
-              isActivityExpanded ? "activity-overlay-expanded" : "activity-overlay-collapsed"
-            } ${activityResizeAxis ? `activity-overlay-resizing-${activityResizeAxis}` : ""}`}
-            style={activityOverlayStyle}
-          >
-            {isActivityExpanded && (
-              <>
-                <div
-                  className="activity-resize-handle activity-resize-handle-top"
-                  onPointerDown={handleResizeStart("height")}
-                  aria-hidden="true"
-                />
-                <div
-                  className="activity-resize-handle activity-resize-handle-right"
-                  onPointerDown={handleResizeStart("width")}
-                  aria-hidden="true"
-                />
-              </>
-            )}
-            <div className="activity-overlay-header">
-              <button
-                className="activity-overlay-toggle"
-                type="button"
-                onClick={() => setIsActivityExpanded((current) => !current)}
-                aria-expanded={isActivityExpanded}
-                aria-label={isActivityExpanded ? "Collapse activity log" : "Expand activity log"}
-              >
-                <div className="activity-overlay-heading">
-                  <span className="status-label">Latest activity</span>
-                  {activityData.is_active && <span className="activity-live-pill">Live</span>}
-                </div>
-              </button>
-            </div>
-            {isActivityExpanded ? (
-              <div className="activity-console">
-                {activityLog.length ? (
-                  activityLog.map((entry) => (
-                    <article
-                      key={entry.key}
-                      className={`activity-log-entry activity-log-entry-${entry.tone} ${entry.isActive ? "is-live" : ""}`}
-                    >
-                      <span className="activity-log-time">{formatLogTime(entry.createdAt)}</span>
-                      <span className="activity-log-prompt" aria-hidden="true">
-                        {entry.tone === "error" ? "!" : entry.tone === "success" ? "#" : "$"}
-                      </span>
-                      <div className="activity-log-copy">
-                        {entry.operation !== "download" && (
-                          <>
-                            <strong>{entry.command}</strong>
-                            <p className="activity-log-summary">{entry.title}</p>
-                          </>
-                        )}
-                        {entry.detail && <p className="activity-log-detail">{entry.detail}</p>}
-                      </div>
-                    </article>
-                  ))
-                ) : (
-                  <p className="hint status-copy">No recent activity yet.</p>
-                )}
-              </div>
-            ) : (
-              <div className="activity-collapsed-indicator" aria-hidden="true">
-                <span className={`activity-collapsed-dot ${activityData.is_active ? "is-live" : ""}`} />
-              </div>
-            )}
-          </section>
-        )}
-
         {!isDetailRoute && (
         <section className="panel panel-spacious playlist-rail">
           <div className="playlist-rail-header">
@@ -874,7 +667,7 @@ export function PlaylistsPage() {
             </p>
           )}
 
-          <div className="playlist-list" ref={playlistListRef}>
+          <div className="playlist-list">
             {visiblePlaylists.length ? (
               visiblePlaylists.map((playlist) => {
                 const stats = videoStatsByPlaylist.get(playlist.id) ?? { total: 0, downloaded: 0, failed: 0 };
@@ -1092,6 +885,42 @@ export function PlaylistsPage() {
                     {failedCount}/{totalVideosCount} videos
                   </p>
                 </article>
+              </section>
+
+              <section className="selected-summary-card activity-card">
+                <div className="activity-card-header">
+                  <div>
+                    <span className="status-label">Activity log</span>
+                    <h3 className="section-title">Recent operations</h3>
+                  </div>
+                  {hasActivity && activityData?.is_active && <span className="activity-live-pill">Live</span>}
+                </div>
+                <div className="activity-console">
+                  {activityLog.length ? (
+                    activityLog.map((entry) => (
+                      <article
+                        key={entry.key}
+                        className={`activity-log-entry activity-log-entry-${entry.tone} ${entry.isActive ? "is-live" : ""}`}
+                      >
+                        <span className="activity-log-time">{formatLogTime(entry.createdAt)}</span>
+                        <span className="activity-log-prompt" aria-hidden="true">
+                          {entry.tone === "error" ? "!" : entry.tone === "success" ? "#" : "$"}
+                        </span>
+                        <div className="activity-log-copy">
+                          {entry.operation !== "download" && (
+                            <>
+                              <strong>{entry.command}</strong>
+                              <p className="activity-log-summary">{entry.title}</p>
+                            </>
+                          )}
+                          {entry.detail && <p className="activity-log-detail">{entry.detail}</p>}
+                        </div>
+                      </article>
+                    ))
+                  ) : (
+                    <p className="hint status-copy">No recent activity yet.</p>
+                  )}
+                </div>
               </section>
 
               <div className="tab-row detail-content-tab-row" role="tablist" aria-label="Selected playlist details">
