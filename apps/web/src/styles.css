@@ -1450,8 +1450,19 @@ a {
 
 @media (max-width: 1180px) {
   .split-layout,
-  .detail-content-grid {
+  .detail-content-grid,
+  .detail-body-grid {
     grid-template-columns: 1fr;
+  }
+
+  .detail-context-rail {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detail-context-rail .activity-card,
+  .detail-inline-hint {
+    grid-column: 1 / -1;
   }
 }
 
@@ -1487,7 +1498,15 @@ a {
     grid-template-columns: 1fr;
   }
 
+  .detail-command-center {
+    grid-template-columns: 1fr;
+  }
+
   .overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detail-metrics-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -1616,6 +1635,9 @@ a {
 
   .playlist-card-shell,
   .detail-hero,
+  .detail-command-center,
+  .detail-body-grid,
+  .detail-context-rail,
   .detail-header-controls,
   .selected-summary,
   .detail-content-grid {

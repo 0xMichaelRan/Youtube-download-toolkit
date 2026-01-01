@@ -1,4 +1,5 @@
 import {
+  CSSProperties,
   Dispatch,
   FormEvent,
   SetStateAction,
@@ -768,24 +769,32 @@ export function PlaylistsPage() {
         <section className="panel panel-spacious detail-panel">
           {selectedPlaylist ? (
             <>
-              <div className="selected-playlist-shell">
-                <div className="detail-hero detail-hero-card">
+              <div className="playlist-detail-workspace">
+                <section className="detail-command-center">
                   <div className="detail-hero-copy">
                     <Link className="detail-back-link" to="/playlists">← All playlists</Link>
-                    <div className="eyebrow">Playlist details</div>
+                    <div className="eyebrow">Playlist command center</div>
                     <div className="detail-heading-row">
                       <h2 className="detail-title">{selectedPlaylist.title}</h2>
                       <span className={`status-chip ${selectedPlaylist.active ? "status-chip-active" : "status-chip-inactive"}`}>
                         {selectedPlaylist.active ? "Active" : "Inactive"}
                       </span>
                     </div>
+                    <p className="detail-hero-description">
+                      Manage sync, downloads, local library status, and playlist metadata from one focused workspace.
+                    </p>
                     <div className="detail-tag-row">
-                      <span className="pill">{selectedPlaylist.resolution_limit ? `${selectedPlaylist.resolution_limit}p` : "Best"}</span>
-                      <span className="pill detail-pill-muted">{downloadedCount}/{selectedVideos.data?.items.length ?? 0}</span>
+                      <span className="pill">{selectedPlaylist.resolution_limit ? `${selectedPlaylist.resolution_limit}p limit` : "Best available"}</span>
+                      <span className="pill detail-pill-muted">{downloadedCount}/{totalVideosCount} downloaded</span>
+                      <span className="pill detail-pill-muted">Added {formatRelativeTime(selectedPlaylist.created_at)}</span>
                     </div>
                   </div>
 
-                  <div className="detail-header-controls">
+                  <div className="detail-command-card">
+                    <div className="detail-progress-orb" style={{ "--progress": `${downloadedPercent}%` } as CSSProperties}>
+                      <strong>{downloadedPercent}%</strong>
+                      <span>complete</span>
+                    </div>
                     <div className="detail-actions">
                       <button
                         className="primary-button"
@@ -793,7 +802,7 @@ export function PlaylistsPage() {
                         disabled={syncPlaylist.isPending}
                         onClick={() => syncPlaylist.mutate(selectedPlaylist.id)}
                       >
-                        {syncPlaylist.isPending ? "Syncing..." : "Sync"}
+                        {syncPlaylist.isPending ? "Syncing..." : "Sync playlist"}
                       </button>
                       {selectedPlaylist.active && (
                         <button
@@ -802,68 +811,19 @@ export function PlaylistsPage() {
                           disabled={downloadNewVideos.isPending}
                           onClick={handleOpenDownloadModal}
                         >
-                          {downloadNewVideos.isPending ? "Downloading..." : "Download"}
+                          {downloadNewVideos.isPending ? "Downloading..." : "Download new"}
                         </button>
                       )}
                     </div>
                   </div>
-                </div>
+                </section>
 
-                <div className="detail-side-stack">
-                  <div className="selected-summary detail-summary">
-                    <article className="selected-summary-card">
-                      <div className="summary-stack">
-                        <span className="status-label">Folder</span>
-                        <p className="card-meta summary-inline-value summary-inline-value-2line" title={selectedPlaylist.folder_path}>
-                          {folderPathPreview.trimmed ? (
-                            <>
-                              <span className="summary-inline-start">{folderPathPreview.start}</span>
-                              <span className="summary-inline-end">{folderPathPreview.end}</span>
-                            </>
-                          ) : (
-                            <span className="summary-inline-start">{folderPathPreview.start}</span>
-                          )}
-                        </p>
-                      </div>
-                      <button
-                        className="secondary-button summary-action-button"
-                        type="button"
-                        disabled={openPlaylistFolder.isPending}
-                        onClick={() => openPlaylistFolder.mutate(selectedPlaylist.id)}
-                      >
-                        {openPlaylistFolder.isPending ? "Opening..." : "Open in Finder"}
-                      </button>
-                    </article>
-                    <article className="selected-summary-card">
-                      <div className="summary-stack">
-                        <span className="status-label">Source</span>
-                        <p className="card-link summary-inline-value summary-inline-value-2line" title={selectedPlaylistSourceUrl}>
-                          {sourceUrlPreview.trimmed ? (
-                            <>
-                              <span className="summary-inline-start">{sourceUrlPreview.start}</span>
-                              <span className="summary-inline-end">{sourceUrlPreview.end}</span>
-                            </>
-                          ) : (
-                            <span className="summary-inline-start">{sourceUrlPreview.start}</span>
-                          )}
-                        </p>
-                      </div>
-                      <button
-                        className="secondary-button summary-action-button"
-                        type="button"
-                        onClick={() => openExternalUrl(selectedPlaylistSourceUrl)}
-                      >
-                        Open on Youtube
-                      </button>
-                    </article>
-                  </div>
-
-                  {selectedPlaylist.active ? null : (
-                    <p className="hint detail-inline-hint">Inactive playlists stay visible and can still sync.</p>
-                  )}
-                </div>
-              </div>
-              <section className="overview-grid">
+              <section className="overview-grid detail-metrics-grid">
+                <article className="summary-card detail-stat-card detail-stat-videos">
+                  <span className="status-label">Videos</span>
+                  <strong>{totalVideosCount}</strong>
+                  <p className="card-meta">Synced items</p>
+                </article>
                 <article className="summary-card detail-stat-card detail-stat-downloaded">
                   <span className="status-label">Downloaded</span>
                   <strong>{downloadedPercent}%</strong>
@@ -887,62 +847,28 @@ export function PlaylistsPage() {
                 </article>
               </section>
 
-              <section className="selected-summary-card activity-card">
-                <div className="activity-card-header">
-                  <div>
-                    <span className="status-label">Activity log</span>
-                    <h3 className="section-title">Recent operations</h3>
-                  </div>
-                  {hasActivity && activityData?.is_active && <span className="activity-live-pill">Live</span>}
-                </div>
-                <div className="activity-console">
-                  {activityLog.length ? (
-                    activityLog.map((entry) => (
-                      <article
-                        key={entry.key}
-                        className={`activity-log-entry activity-log-entry-${entry.tone} ${entry.isActive ? "is-live" : ""}`}
+                <div className="detail-body-grid">
+                  <main className="detail-main-column">
+                    <div className="tab-row detail-content-tab-row" role="tablist" aria-label="Selected playlist details">
+                      <button
+                        className={`tab-button ${detailContentTab === "settings" ? "active" : ""}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={detailContentTab === "settings"}
+                        onClick={() => setDetailContentTab("settings")}
                       >
-                        <span className="activity-log-time">{formatLogTime(entry.createdAt)}</span>
-                        <span className="activity-log-prompt" aria-hidden="true">
-                          {entry.tone === "error" ? "!" : entry.tone === "success" ? "#" : "$"}
-                        </span>
-                        <div className="activity-log-copy">
-                          {entry.operation !== "download" && (
-                            <>
-                              <strong>{entry.command}</strong>
-                              <p className="activity-log-summary">{entry.title}</p>
-                            </>
-                          )}
-                          {entry.detail && <p className="activity-log-detail">{entry.detail}</p>}
-                        </div>
-                      </article>
-                    ))
-                  ) : (
-                    <p className="hint status-copy">No recent activity yet.</p>
-                  )}
-                </div>
-              </section>
-
-              <div className="tab-row detail-content-tab-row" role="tablist" aria-label="Selected playlist details">
-                <button
-                  className={`tab-button ${detailContentTab === "settings" ? "active" : ""}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={detailContentTab === "settings"}
-                  onClick={() => setDetailContentTab("settings")}
-                >
-                  Settings
-                </button>
-                <button
-                  className={`tab-button ${detailContentTab === "videos" ? "active" : ""}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={detailContentTab === "videos"}
-                  onClick={() => setDetailContentTab("videos")}
-                >
-                  Videos
-                </button>
-              </div>
+                        Settings
+                      </button>
+                      <button
+                        className={`tab-button ${detailContentTab === "videos" ? "active" : ""}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={detailContentTab === "videos"}
+                        onClick={() => setDetailContentTab("videos")}
+                      >
+                        Videos
+                      </button>
+                    </div>
 
               {detailContentTab === "settings" && (
                 <section className="detail-content-single">
@@ -1153,6 +1079,94 @@ export function PlaylistsPage() {
                   {openPlaylistFolder.error instanceof Error ? openPlaylistFolder.error.message : "Unknown error"}
                 </p>
               )}
+                  </main>
+
+                  <aside className="detail-context-rail">
+                    <section className="selected-summary-card detail-context-card">
+                      <span className="status-label">Local folder</span>
+                      <p className="card-meta summary-inline-value summary-inline-value-2line" title={selectedPlaylist.folder_path}>
+                        {folderPathPreview.trimmed ? (
+                          <>
+                            <span className="summary-inline-start">{folderPathPreview.start}</span>
+                            <span className="summary-inline-end">{folderPathPreview.end}</span>
+                          </>
+                        ) : (
+                          <span className="summary-inline-start">{folderPathPreview.start}</span>
+                        )}
+                      </p>
+                      <button
+                        className="secondary-button summary-action-button"
+                        type="button"
+                        disabled={openPlaylistFolder.isPending}
+                        onClick={() => openPlaylistFolder.mutate(selectedPlaylist.id)}
+                      >
+                        {openPlaylistFolder.isPending ? "Opening..." : "Open in Finder"}
+                      </button>
+                    </section>
+
+                    <section className="selected-summary-card detail-context-card">
+                      <span className="status-label">YouTube source</span>
+                      <p className="card-link summary-inline-value summary-inline-value-2line" title={selectedPlaylistSourceUrl}>
+                        {sourceUrlPreview.trimmed ? (
+                          <>
+                            <span className="summary-inline-start">{sourceUrlPreview.start}</span>
+                            <span className="summary-inline-end">{sourceUrlPreview.end}</span>
+                          </>
+                        ) : (
+                          <span className="summary-inline-start">{sourceUrlPreview.start}</span>
+                        )}
+                      </p>
+                      <button
+                        className="secondary-button summary-action-button"
+                        type="button"
+                        onClick={() => openExternalUrl(selectedPlaylistSourceUrl)}
+                      >
+                        Open on YouTube
+                      </button>
+                    </section>
+
+                    {selectedPlaylist.active ? null : (
+                      <p className="hint detail-inline-hint">Inactive playlists stay visible and can still sync.</p>
+                    )}
+
+                    <section className="selected-summary-card activity-card">
+                      <div className="activity-card-header">
+                        <div>
+                          <span className="status-label">Activity log</span>
+                          <h3 className="section-title">Recent operations</h3>
+                        </div>
+                        {hasActivity && activityData?.is_active && <span className="activity-live-pill">Live</span>}
+                      </div>
+                      <div className="activity-console">
+                        {activityLog.length ? (
+                          activityLog.map((entry) => (
+                            <article
+                              key={entry.key}
+                              className={`activity-log-entry activity-log-entry-${entry.tone} ${entry.isActive ? "is-live" : ""}`}
+                            >
+                              <span className="activity-log-time">{formatLogTime(entry.createdAt)}</span>
+                              <span className="activity-log-prompt" aria-hidden="true">
+                                {entry.tone === "error" ? "!" : entry.tone === "success" ? "#" : "$"}
+                              </span>
+                              <div className="activity-log-copy">
+                                {entry.operation !== "download" && (
+                                  <>
+                                    <strong>{entry.command}</strong>
+                                    <p className="activity-log-summary">{entry.title}</p>
+                                  </>
+                                )}
+                                {entry.detail && <p className="activity-log-detail">{entry.detail}</p>}
+                              </div>
+                            </article>
+                          ))
+                        ) : (
+                          <p className="hint status-copy">No recent activity yet.</p>
+                        )}
+                      </div>
+                    </section>
+                  </aside>
+                </div>
+              </div>
             </>
           ) : (
             <>
