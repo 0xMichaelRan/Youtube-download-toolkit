@@ -9,6 +9,16 @@ import {
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import {
+  PlusIcon,
+  RefreshIcon,
+  OverviewIcon,
+  PlaylistIcon,
+} from "../../components/icons";
+import {
+  formatRelativeTime,
+  isUndownloadableError,
+} from "../../utils";
+import {
   useActivity,
   useCookieBrowsers,
   useCreatePlaylist,
@@ -24,135 +34,6 @@ import {
   useUpdatePlaylist,
   useVideos,
 } from "./use-playlists";
-
-function PlusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-    </svg>
-  );
-}
-
-function RefreshIcon({ isSpinning }: { isSpinning?: boolean }) {
-  return (
-    <svg 
-      className={isSpinning ? "spin" : ""} 
-      viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-    </svg>
-  );
-}
-
-function OverviewIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <rect x="3.5" y="4" width="7" height="7" rx="2" />
-      <rect x="13.5" y="4" width="7" height="4.5" rx="2" />
-      <rect x="13.5" y="11.5" width="7" height="8.5" rx="2" />
-      <rect x="3.5" y="14" width="7" height="6" rx="2" />
-    </svg>
-  );
-}
-
-function PlaylistIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M6 7.5h12" strokeLinecap="round" />
-      <path d="M6 12h8" strokeLinecap="round" />
-      <path d="M6 16.5h8" strokeLinecap="round" />
-      <path d="M17 10.5v7.25a1.25 1.25 0 0 1-1.85 1.1l-1.3-.72a1.25 1.25 0 0 1-.65-1.1V10.5" />
-    </svg>
-  );
-}
-
-type FormState = {
-  source_url: string;
-  title: string;
-  folder_name: string;
-  folder_path: string;
-  resolution_limit: string;
-};
-
-type PlaylistFilter = "active" | "inactive";
-type DetailContentTab = "settings" | "videos";
-type VideoDownloadFilter = "all" | "downloaded" | "not-downloaded";
-
-const initialFormState: FormState = {
-  source_url: "",
-  title: "",
-  folder_name: "",
-  folder_path: "",
-  resolution_limit: "720",
-};
-
-const batchSizeOptions = [1, 5, 10, 25, 50];
-
-function formatRelativeTime(timestamp: string): string {
-  const value = new Date(timestamp).getTime();
-  if (Number.isNaN(value)) {
-    return "Unknown";
-  }
-
-  const diffMs = value - Date.now();
-  const diffMinutes = Math.round(diffMs / 60000);
-  const formatter = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
-
-  if (Math.abs(diffMinutes) < 60) {
-    return formatter.format(diffMinutes, "minute");
-  }
-
-  const diffHours = Math.round(diffMinutes / 60);
-  if (Math.abs(diffHours) < 24) {
-    return formatter.format(diffHours, "hour");
-  }
-
-  const diffDays = Math.round(diffHours / 24);
-  if (Math.abs(diffDays) < 30) {
-    return formatter.format(diffDays, "day");
-  }
-
-  const diffMonths = Math.round(diffDays / 30);
-  if (Math.abs(diffMonths) < 12) {
-    return formatter.format(diffMonths, "month");
-  }
-
-  const diffYears = Math.round(diffDays / 365);
-  return formatter.format(diffYears, "year");
-}
-
-function toPlaylistUrl(sourceUrl: string): string {
-  try {
-    const url = new URL(sourceUrl);
-    const listId = url.searchParams.get("list");
-    if (listId) {
-      return `https://www.youtube.com/playlist?list=${encodeURIComponent(listId)}`;
-    }
-  } catch {
-    return sourceUrl;
-  }
-
-  return sourceUrl;
-}
-
-function isUndownloadableError(message: string | null): boolean {
-  return Boolean(message?.startsWith("UNDOWNLOADABLE: "));
-}
-
-function getVideoStatusRank(video: {
-  downloaded: boolean;
-  download_error: string | null;
-}): number {
-  if (video.downloaded) {
-    return 0;
-  }
-
-  if (isUndownloadableError(video.download_error)) {
-    return 1;
-  }
-
-  return 2;
-}
 
 function getVideoStatusLabel(video: {
   downloaded: boolean;
@@ -491,7 +372,7 @@ export function PlaylistsPage() {
 
             {detailContentTab === "videos" ? (
               <div className="collection-list">
-                <div className="filter-row" style={{ padding: '12px 20px', background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid var(--panel-border)', display: 'flex', gap: '8px' }}>
+                <div className="filter-row">
                   <button className={`filter-chip ${videoDownloadFilter === "all" ? "active" : ""}`} onClick={() => setVideoDownloadFilter("all")}>All</button>
                   <button className={`filter-chip ${videoDownloadFilter === "downloaded" ? "active" : ""}`} onClick={() => setVideoDownloadFilter("downloaded")}>Downloaded</button>
                   <button className={`filter-chip ${videoDownloadFilter === "not-downloaded" ? "active" : ""}`} onClick={() => setVideoDownloadFilter("not-downloaded")}>Missing</button>
