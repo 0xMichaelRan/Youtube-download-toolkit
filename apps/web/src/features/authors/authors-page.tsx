@@ -53,9 +53,9 @@ export function AuthorsPage() {
         </div>
 
         <div className="collection-list">
-          <div style={{ padding: '48px', textAlign: 'center', color: 'var(--muted)', background: 'rgba(255,255,255,0.02)' }}>
-            <p style={{ fontSize: '1.1rem', fontWeight: 500, color: 'var(--ink)' }}>No authors followed yet</p>
-            <p style={{ fontSize: '0.95rem', marginTop: '8px' }}>Follow your favorite creators to stay updated with their latest content.</p>
+          <div className="empty-state">
+            <p className="empty-state-title">No authors followed yet</p>
+            <p className="empty-state-desc">Follow your favorite creators to stay updated with their latest content.</p>
           </div>
         </div>
       </section>
@@ -71,7 +71,7 @@ export function AuthorsPage() {
         <div className="collection-list">
           <div className="collection-row">
             <div className="collection-row-left">
-              <div className="collection-row-icon" style={{ background: 'rgba(168, 85, 247, 0.1)', color: '#a855f7' }}>
+              <div className="collection-row-icon purple-soft">
                 <UserIcon />
               </div>
               <div className="collection-row-info">
@@ -79,7 +79,7 @@ export function AuthorsPage() {
                 <div className="collection-row-meta">Official YouTube channel for updates and tutorials.</div>
               </div>
             </div>
-            <button className="secondary-button" style={{ minHeight: '32px', padding: '0 12px', fontSize: '0.85rem' }}>Follow</button>
+            <button className="secondary-button">Follow</button>
           </div>
         </div>
       </section>

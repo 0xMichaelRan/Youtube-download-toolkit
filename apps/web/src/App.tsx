@@ -161,7 +161,7 @@ function HomePage() {
         <div className="collection-list">
           <div className="collection-row">
             <div className="collection-row-left">
-              <div className="collection-row-icon" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+              <div className="collection-row-icon accent-soft">
                 <PlaylistIcon />
               </div>
               <div className="collection-row-info">
@@ -169,11 +169,11 @@ function HomePage() {
                 <div className="collection-row-meta">Sync your favorite YouTube collections to local storage.</div>
               </div>
             </div>
-            <NavLink to="/playlists" className="secondary-button" style={{ minHeight: '32px', padding: '0 12px', display: 'flex', alignItems: 'center', fontSize: '0.85rem' }}>Show me how</NavLink>
+            <NavLink to="/playlists" className="secondary-button">Show me how</NavLink>
           </div>
           <div className="collection-row">
             <div className="collection-row-left">
-              <div className="collection-row-icon" style={{ background: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6' }}>
+              <div className="collection-row-icon blue-soft">
                 <OverviewIcon />
               </div>
               <div className="collection-row-info">
@@ -181,7 +181,7 @@ function HomePage() {
                 <div className="collection-row-meta">Stay updated with new videos from your favorite creators.</div>
               </div>
             </div>
-            <NavLink to="/authors" className="secondary-button" style={{ minHeight: '32px', padding: '0 12px', display: 'flex', alignItems: 'center', fontSize: '0.85rem' }}>Show me how</NavLink>
+            <NavLink to="/authors" className="secondary-button">Show me how</NavLink>
           </div>
         </div>
       </section>
@@ -209,9 +209,9 @@ function TopBar() {
   return (
     <header className="topbar">
       <div className="topbar-left">
-        <div className="brand-lockup" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div className="brand-logo" style={{ width: 32, height: 32, borderRadius: 8, fontSize: '0.8rem', background: 'var(--accent)', color: 'white', display: 'grid', placeItems: 'center', fontWeight: 700 }}>YD</div>
-          <span style={{ fontWeight: 700, fontSize: '1.1rem', letterSpacing: '-0.02em', color: 'var(--ink)' }}>yt-down</span>
+        <div className="brand-lockup">
+          <div className="brand-logo">YD</div>
+          <span className="brand-name">yt-down</span>
         </div>
         <div className="topbar-search">
           <SearchIcon />
@@ -219,8 +219,8 @@ function TopBar() {
         </div>
       </div>
       <div className="topbar-right">
-        <button className="secondary-button" style={{ minHeight: '36px', padding: '0 12px', fontSize: '0.85rem' }}>Guides</button>
-        <div className="avatar" style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--panel-border)', display: 'grid', placeItems: 'center', fontWeight: 600, fontSize: '0.8rem', color: 'var(--muted)' }}>YS</div>
+        <button className="secondary-button">Guides</button>
+        <div className="avatar">YS</div>
       </div>
     </header>
   );

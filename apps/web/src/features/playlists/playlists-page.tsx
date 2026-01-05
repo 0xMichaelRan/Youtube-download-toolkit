@@ -401,7 +401,7 @@ export function PlaylistsPage() {
                 return (
                   <div key={playlist.id} className="collection-row">
                     <div className="collection-row-left">
-                      <div className="collection-row-icon" style={{ background: playlist.active ? 'var(--accent-soft)' : 'rgba(148, 163, 184, 0.1)', color: playlist.active ? 'var(--accent)' : 'var(--muted)' }}>
+                      <div className={`collection-row-icon ${playlist.active ? 'accent-soft' : 'muted-soft'}`}>
                         <PlaylistIcon />
                       </div>
                       <div className="collection-row-info">
@@ -499,7 +499,7 @@ export function PlaylistsPage() {
                 {filteredSelectedVideos.map((video) => (
                   <div key={video.id} className="collection-row">
                     <div className="collection-row-left">
-                      <div className="collection-row-icon" style={{ background: video.downloaded ? 'var(--accent-soft)' : 'rgba(59, 130, 246, 0.1)', color: video.downloaded ? 'var(--accent)' : '#3b82f6' }}>
+                      <div className={`collection-row-icon ${video.downloaded ? 'accent-soft' : 'blue-soft'}`}>
                         <OverviewIcon />
                       </div>
                       <div className="collection-row-info">
@@ -522,7 +522,7 @@ export function PlaylistsPage() {
                 ))}
               </div>
             ) : (
-              <div className="settings-form-container" style={{ padding: '24px', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--panel-border)' }}>
+              <div className="settings-form-container">
                 <form className="playlist-form" onSubmit={handleUpdateSelectedPlaylist} style={{ maxWidth: '600px' }}>
                   <div className="field-grid">
                     <label className="field-span-full">
