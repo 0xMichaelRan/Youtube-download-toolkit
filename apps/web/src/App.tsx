@@ -1,7 +1,15 @@
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
 
-import { fetchHealth } from "./api/client";
+import {
+  OverviewIcon,
+  PlaylistIcon,
+  SettingsIcon,
+  RefreshIcon,
+  SearchIcon,
+  QueueIcon,
+  UserIcon,
+} from "./components/icons";
 import { useAppHealth } from "./features/health/use-app-health";
 import { PlaylistsPage } from "./features/playlists/playlists-page";
 import { AuthorsPage } from "./features/authors/authors-page";
@@ -13,59 +21,6 @@ type NavItem = {
   description: string;
   icon: ReactNode;
 };
-
-function OverviewIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <rect x="3.5" y="4" width="7" height="7" rx="2" />
-      <rect x="13.5" y="4" width="7" height="4.5" rx="2" />
-      <rect x="13.5" y="11.5" width="7" height="8.5" rx="2" />
-      <rect x="3.5" y="14" width="7" height="6" rx="2" />
-    </svg>
-  );
-}
-
-function PlaylistIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M6 7.5h12" strokeLinecap="round" />
-      <path d="M6 12h8" strokeLinecap="round" />
-      <path d="M6 16.5h8" strokeLinecap="round" />
-      <path d="M17 10.5v7.25a1.25 1.25 0 0 1-1.85 1.1l-1.3-.72a1.25 1.25 0 0 1-.65-1.1V10.5" />
-    </svg>
-  );
-}
-
-function SettingsIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7Z" />
-      <path
-        d="M19.4 15a1 1 0 0 0 .2 1.1l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.1-.2a1 1 0 0 0-.6.9V20a2 2 0 0 1-4 0v-.2a1 1 0 0 0-.6-.9a1 1 0 0 0-1.1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0 .2-1.1a1 1 0 0 0-.9-.6H4a2 2 0 0 1 0-4h.2a1 1 0 0 0 .9-.6a1 1 0 0 0-.2-1.1l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.1.2a1 1 0 0 0 .6-.9V4a2 2 0 0 1 4 0v.2a1 1 0 0 0 .6.9a1 1 0 0 0 1.1-.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0-.2 1.1a1 1 0 0 0 .9.6h.2a2 2 0 0 1 0 4h-.2a1 1 0 0 0-.9.6Z"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function ChevronDoubleIcon({ collapsed }: { collapsed: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
-      {collapsed ? (
-        <>
-          <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M5 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-        </>
-      ) : (
-        <>
-          <path d="M15 6l-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M19 6l-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-        </>
-      )}
-    </svg>
-  );
-}
 
 const navItems: NavItem[] = [
   {
@@ -87,14 +42,14 @@ const navItems: NavItem[] = [
     label: "Authors",
     shortLabel: "Users",
     description: "Follow channels",
-    icon: <OverviewIcon />, // Will replace with UserIcon later
+    icon: <UserIcon />,
   },
   {
     to: "/queue",
     label: "Queue",
     shortLabel: "Jobs",
     description: "Active downloads",
-    icon: <RefreshIcon isSpinning={false} />, // Will replace with QueueIcon later
+    icon: <QueueIcon />,
   },
   {
     to: "/settings",
@@ -104,26 +59,6 @@ const navItems: NavItem[] = [
     icon: <SettingsIcon />,
   },
 ];
-
-function SearchIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="11" cy="11" r="8"></circle>
-      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-    </svg>
-  );
-}
-
-function RefreshIcon({ isSpinning }: { isSpinning?: boolean }) {
-  return (
-    <svg 
-      className={isSpinning ? "spin" : ""} 
-      viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-    </svg>
-  );
-}
 
 function HomePage() {
   const { data, isLoading, isError } = useAppHealth();
@@ -198,7 +133,7 @@ function PlaceholderPage({ title, description }: { title: string; description: s
           <p>{description}</p>
         </div>
       </div>
-      <div style={{ padding: '40px', textAlign: 'center', color: 'var(--muted)', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px dashed var(--panel-border)' }}>
+      <div className="empty-state">
         This feature is currently under development.
       </div>
     </section>

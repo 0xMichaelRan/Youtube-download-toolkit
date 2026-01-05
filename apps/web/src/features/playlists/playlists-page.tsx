@@ -1,5 +1,4 @@
 import {
-  CSSProperties,
   Dispatch,
   FormEvent,
   SetStateAction,
@@ -16,10 +15,10 @@ import {
 } from "../../components/icons";
 import {
   formatRelativeTime,
+  toPlaylistUrl,
   isUndownloadableError,
 } from "../../utils";
 import {
-  useActivity,
   useCookieBrowsers,
   useCreatePlaylist,
   useDownloadVideo,
@@ -27,13 +26,48 @@ import {
   useDownloadNewVideos,
   usePlaylistVideos,
   usePlaylists,
-  usePickPlaylistFolder,
-  useOpenPlaylistFolder,
   useRescanLibrary,
   useSyncPlaylist,
   useUpdatePlaylist,
   useVideos,
 } from "./use-playlists";
+
+type FormState = {
+  source_url: string;
+  title: string;
+  folder_name: string;
+  folder_path: string;
+  resolution_limit: string;
+};
+
+type PlaylistFilter = "active" | "inactive";
+type DetailContentTab = "settings" | "videos";
+type VideoDownloadFilter = "all" | "downloaded" | "not-downloaded";
+
+const initialFormState: FormState = {
+  source_url: "",
+  title: "",
+  folder_name: "",
+  folder_path: "",
+  resolution_limit: "720",
+};
+
+const batchSizeOptions = [1, 5, 10, 25, 50];
+
+function getVideoStatusRank(video: {
+  downloaded: boolean;
+  download_error: string | null;
+}): number {
+  if (video.downloaded) {
+    return 0;
+  }
+
+  if (isUndownloadableError(video.download_error)) {
+    return 1;
+  }
+
+  return 2;
+}
 
 function getVideoStatusLabel(video: {
   downloaded: boolean;
@@ -53,14 +87,13 @@ function getVideoStatusLabel(video: {
 export function PlaylistsPage() {
   const navigate = useNavigate();
   const { playlistId } = useParams<{ playlistId: string }>();
-  const { data, isLoading, isError, error } = usePlaylists();
+  const { data, isLoading } = usePlaylists();
   const cookieBrowsers = useCookieBrowsers();
   const videos = useVideos();
   const createPlaylist = useCreatePlaylist();
   const syncPlaylist = useSyncPlaylist();
   const downloadNewVideos = useDownloadNewVideos();
   const downloadVideo = useDownloadVideo();
-  const pickPlaylistFolder = usePickPlaylistFolder();
   const rescanLibrary = useRescanLibrary();
   const updatePlaylist = useUpdatePlaylist();
   const deletePlaylist = useDeletePlaylist();
