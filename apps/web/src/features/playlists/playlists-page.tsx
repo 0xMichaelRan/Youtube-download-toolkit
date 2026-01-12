@@ -6,13 +6,20 @@ import {
   useState,
 } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { 
+  Plus, 
+  RefreshCw, 
+  ListMusic, 
+  ArrowLeft, 
+  Play, 
+  CheckCircle2, 
+  AlertCircle, 
+  ExternalLink,
+  MoreVertical,
+  Settings as SettingsIcon,
+  Video as VideoIcon
+} from "lucide-react";
 
-import {
-  PlusIcon,
-  RefreshIcon,
-  OverviewIcon,
-  PlaylistIcon,
-} from "../../components/icons";
 import {
   formatRelativeTime,
   isUndownloadableError,
@@ -30,6 +37,10 @@ import {
   useUpdatePlaylist,
   useVideos,
 } from "./use-playlists";
+import { Button } from "../../components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../components/ui/card";
+import { Badge } from "../../components/ui/badge";
+import { cn } from "../../utils/ui";
 
 type FormState = {
   source_url: string;
@@ -101,7 +112,7 @@ export function PlaylistsPage() {
   const [playlistFilter, setPlaylistFilter] = useState<PlaylistFilter>("active");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
-  const [detailContentTab, setDetailContentTab] = useState<DetailContentTab>("settings");
+  const [detailContentTab, setDetailContentTab] = useState<DetailContentTab>("videos");
   const [videoDownloadFilter, setVideoDownloadFilter] = useState<VideoDownloadFilter>("all");
   const [downloadBatchSize, setDownloadBatchSize] = useState("5");
   const [downloadBrowser, setDownloadBrowser] = useState("round-robin");
@@ -259,358 +270,415 @@ export function PlaylistsPage() {
   }
 
   return (
-    <div className={`playlist-page-redesign ${isDetailRoute ? "detail-view" : "list-view"}`}>
+    <div className="space-y-8 animate-in fade-in duration-500">
       {!isDetailRoute ? (
         <>
-          <section className="metric-cards-grid">
-            <article className="metric-card">
-              <span className="metric-card-value">{playlistCount}</span>
-              <span className="metric-card-label">Tracked</span>
-            </article>
-            <article className="metric-card accent-blue">
-              <span className="metric-card-value">{activePlaylistCount}</span>
-              <span className="metric-card-label">Active</span>
-            </article>
-            <article className="metric-card accent-yellow">
-              <span className="metric-card-value">{isLoading ? "..." : "Online"}</span>
-              <span className="metric-card-label">Status</span>
-            </article>
-            <article className="metric-card accent-red">
-              <span className="metric-card-value">0</span>
-              <span className="metric-card-label">Errors</span>
-            </article>
-          </section>
-
-          <section className="feature-panel grid-bg">
-            <div className="feature-panel-header">
-              <div className="feature-panel-title">
-                <h2>Playlists</h2>
-                <p>Track playlists and detect new uploads automatically.</p>
-              </div>
-              <div className="flex-h">
-                <button
-                  className="secondary-button"
-                  onClick={() => rescanLibrary.mutate()}
-                  disabled={rescanLibrary.isPending}
-                >
-                  <RefreshIcon isSpinning={rescanLibrary.isPending} />
-                  Rescan
-                </button>
-                <button
-                  className="primary-button"
-                  onClick={() => setIsCreateModalOpen(true)}
-                >
-                  <PlusIcon />
-                  Add Playlist
-                </button>
-              </div>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight">Playlists</h1>
+              <p className="text-muted-foreground mt-2">Manage and track your YouTube collections.</p>
             </div>
+            <div className="flex items-center gap-3">
+              <Button
+                variant="outline"
+                onClick={() => rescanLibrary.mutate()}
+                disabled={rescanLibrary.isPending}
+              >
+                <RefreshCw size={16} className={cn("mr-2", rescanLibrary.isPending && "animate-spin")} />
+                Rescan Library
+              </Button>
+              <Button onClick={() => setIsCreateModalOpen(true)}>
+                <Plus size={16} className="mr-2" />
+                Add Playlist
+              </Button>
+            </div>
+          </div>
 
-            <div className="collection-list">
-              {visiblePlaylists.map((playlist) => {
-                const stats = videoStatsByPlaylist.get(playlist.id) ?? { total: 0, downloaded: 0, failed: 0 };
-                const downloadPercentage = stats.total > 0 ? Math.round((stats.downloaded / stats.total) * 100) : 0;
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-2xl font-bold">{playlistCount}</div>
+                <p className="text-sm text-muted-foreground mt-1">Tracked Playlists</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-2xl font-bold text-primary">{activePlaylistCount}</div>
+                <p className="text-sm text-muted-foreground mt-1">Active Sync</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-2xl font-bold">{isLoading ? "..." : "Online"}</div>
+                <p className="text-sm text-muted-foreground mt-1">System Status</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-2xl font-bold text-destructive">0</div>
+                <p className="text-sm text-muted-foreground mt-1">Errors Found</p>
+              </CardContent>
+            </Card>
+          </div>
 
-                return (
-                  <div key={playlist.id} className="collection-row">
-                    <div className="collection-row-left">
-                      <div className={`collection-row-icon ${playlist.active ? 'accent-soft' : 'muted-soft'}`}>
-                        <PlaylistIcon />
-                      </div>
-                      <div className="collection-row-info">
-                        <div className="collection-row-title">{playlist.title}</div>
-                        <div className="collection-row-meta">
-                          {downloadPercentage}% Downloaded • {stats.total} videos • {playlist.resolution_limit ? `${playlist.resolution_limit}p` : 'Best'}
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      className="secondary-button btn-small"
-                      onClick={() => navigate(`/playlists/${playlist.id}`)}
-                    >
-                      View
-                    </button>
+          <Card>
+            <CardHeader>
+              <CardTitle>All Collections</CardTitle>
+              <CardDescription>View and manage your synced playlists.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-md border">
+                {visiblePlaylists.length === 0 ? (
+                  <div className="p-8 text-center text-muted-foreground">
+                    No playlists found. Add one to get started.
                   </div>
-                );
-              })}
-            </div>
-          </section>
+                ) : (
+                  visiblePlaylists.map((playlist) => {
+                    const stats = videoStatsByPlaylist.get(playlist.id) ?? { total: 0, downloaded: 0, failed: 0 };
+                    const downloadPercentage = stats.total > 0 ? Math.round((stats.downloaded / stats.total) * 100) : 0;
+
+                    return (
+                      <div key={playlist.id} className="flex items-center justify-between p-4 border-b last:border-0 hover:bg-muted/50 transition-colors">
+                        <div className="flex items-center gap-4">
+                          <div className={cn(
+                            "w-10 h-10 rounded-lg flex items-center justify-center",
+                            playlist.active ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
+                          )}>
+                            <ListMusic size={20} />
+                          </div>
+                          <div>
+                            <div className="font-semibold flex items-center gap-2">
+                              {playlist.title}
+                              {playlist.active && <Badge variant="success" className="h-4 px-1 text-[10px]">Active</Badge>}
+                            </div>
+                            <div className="text-sm text-muted-foreground flex items-center gap-2">
+                              <span>{stats.total} videos</span>
+                              <span>•</span>
+                              <span>{downloadPercentage}% Downloaded</span>
+                              <span>•</span>
+                              <span>{playlist.resolution_limit ? `${playlist.resolution_limit}p` : 'Best Quality'}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <Button variant="ghost" size="sm" onClick={() => navigate(`/playlists/${playlist.id}`)}>
+                          View Details
+                        </Button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </>
       ) : (
         <>
-          <section className="metric-cards-grid">
-            <article className="metric-card">
-              <span className="metric-card-value">{totalVideosCount}</span>
-              <span className="metric-card-label">Videos</span>
-            </article>
-            <article className="metric-card accent-blue">
-              <span className="metric-card-value">{downloadedPercent}%</span>
-              <span className="metric-card-label">Downloaded</span>
-            </article>
-            <article className="metric-card accent-yellow">
-              <span className="metric-card-value">{missingPercent}%</span>
-              <span className="metric-card-label">Missing</span>
-            </article>
-            <article className="metric-card accent-red">
-              <span className="metric-card-value">{failedPercent}%</span>
-              <span className="metric-card-label">Failed</span>
-            </article>
-          </section>
-
-          <section className="feature-panel grid-bg">
-            <div className="feature-panel-header">
-              <div className="feature-panel-title">
-                <Link to="/playlists" className="text-accent text-sm text-semibold d-block mb-8">← Back to Playlists</Link>
-                <h2>{selectedPlaylist?.title}</h2>
-                <p className="text-sm opacity-80">{selectedPlaylist?.source_url}</p>
+          <div className="flex flex-col gap-6">
+            <Link to="/playlists" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors w-fit">
+              <ArrowLeft size={16} />
+              Back to Playlists
+            </Link>
+            
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold tracking-tight">{selectedPlaylist?.title}</h1>
+                <p className="text-muted-foreground mt-2 flex items-center gap-2">
+                  {selectedPlaylist?.source_url}
+                  <ExternalLink size={14} className="cursor-pointer hover:text-foreground" />
+                </p>
               </div>
-              <div className="flex-h">
-                <button
-                  className="secondary-button"
+              <div className="flex items-center gap-3">
+                <Button
+                  variant="outline"
                   onClick={() => syncPlaylist.mutate(selectedPlaylist!.id)}
                   disabled={syncPlaylist.isPending}
                 >
-                  <RefreshIcon isSpinning={syncPlaylist.isPending} />
+                  <RefreshCw size={16} className={cn("mr-2", syncPlaylist.isPending && "animate-spin")} />
                   {syncPlaylist.isPending ? "Syncing..." : "Sync Now"}
-                </button>
+                </Button>
                 {selectedPlaylist?.active && (
-                  <button
-                    className="primary-button"
-                    onClick={handleOpenDownloadModal}
-                  >
+                  <Button onClick={handleOpenDownloadModal}>
+                    <Play size={16} className="mr-2 fill-current" />
                     Download New
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
+          </div>
 
-            <div className="subnavbar p-0 mb-24 no-border h-auto">
-              <button
-                className={`nav-tab p-12-16 ${detailContentTab === "settings" ? "active" : ""}`}
-                onClick={() => setDetailContentTab("settings")}
-              >
-                Settings
-              </button>
-              <button
-                className={`nav-tab p-12-16 ${detailContentTab === "videos" ? "active" : ""}`}
-                onClick={() => setDetailContentTab("videos")}
-              >
-                Videos
-              </button>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-2xl font-bold">{totalVideosCount}</div>
+                <p className="text-sm text-muted-foreground mt-1">Total Videos</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-2xl font-bold text-primary">{downloadedPercent}%</div>
+                <p className="text-sm text-muted-foreground mt-1">Downloaded</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-2xl font-bold text-amber-500">{missingPercent}%</div>
+                <p className="text-sm text-muted-foreground mt-1">Missing</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-2xl font-bold text-destructive">{failedPercent}%</div>
+                <p className="text-sm text-muted-foreground mt-1">Failed</p>
+              </CardContent>
+            </Card>
+          </div>
 
-            {detailContentTab === "videos" ? (
-              <div className="collection-list">
-                <div className="filter-row">
-                  <button className={`filter-chip ${videoDownloadFilter === "all" ? "active" : ""}`} onClick={() => setVideoDownloadFilter("all")}>All</button>
-                  <button className={`filter-chip ${videoDownloadFilter === "downloaded" ? "active" : ""}`} onClick={() => setVideoDownloadFilter("downloaded")}>Downloaded</button>
-                  <button className={`filter-chip ${videoDownloadFilter === "not-downloaded" ? "active" : ""}`} onClick={() => setVideoDownloadFilter("not-downloaded")}>Missing</button>
-                </div>
-                {filteredSelectedVideos.map((video) => (
-                  <div key={video.id} className="collection-row">
-                    <div className="collection-row-left">
-                      <div className={`collection-row-icon ${video.downloaded ? 'accent-soft' : 'blue-soft'}`}>
-                        <OverviewIcon />
+          <Card>
+            <CardHeader className="pb-0">
+              <div className="flex items-center gap-4 border-b border-border">
+                <button
+                  className={cn(
+                    "px-4 py-3 text-sm font-medium border-b-2 transition-colors -mb-[2px]",
+                    detailContentTab === "videos" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
+                  )}
+                  onClick={() => setDetailContentTab("videos")}
+                >
+                  <div className="flex items-center gap-2">
+                    <VideoIcon size={16} />
+                    Videos
+                  </div>
+                </button>
+                <button
+                  className={cn(
+                    "px-4 py-3 text-sm font-medium border-b-2 transition-colors -mb-[2px]",
+                    detailContentTab === "settings" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
+                  )}
+                  onClick={() => setDetailContentTab("settings")}
+                >
+                  <div className="flex items-center gap-2">
+                    <SettingsIcon size={16} />
+                    Settings
+                  </div>
+                </button>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-6">
+              {detailContentTab === "videos" ? (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-2 overflow-x-auto pb-2">
+                    <Button variant={videoDownloadFilter === "all" ? "secondary" : "ghost"} size="sm" onClick={() => setVideoDownloadFilter("all")}>All</Button>
+                    <Button variant={videoDownloadFilter === "downloaded" ? "secondary" : "ghost"} size="sm" onClick={() => setVideoDownloadFilter("downloaded")}>Downloaded</Button>
+                    <Button variant={videoDownloadFilter === "not-downloaded" ? "secondary" : "ghost"} size="sm" onClick={() => setVideoDownloadFilter("not-downloaded")}>Missing</Button>
+                  </div>
+
+                  <div className="rounded-md border">
+                    {filteredSelectedVideos.map((video) => (
+                      <div key={video.id} className="flex items-center justify-between p-4 border-b last:border-0 hover:bg-muted/50 transition-colors">
+                        <div className="flex items-center gap-4">
+                          <div className={cn(
+                            "w-10 h-10 rounded-lg flex items-center justify-center",
+                            video.downloaded ? "bg-emerald-500/10 text-emerald-500" : "bg-amber-500/10 text-amber-500"
+                          )}>
+                            {video.downloaded ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}
+                          </div>
+                          <div>
+                            <div className="font-semibold">{video.title}</div>
+                            <div className="text-sm text-muted-foreground">
+                              {getVideoStatusLabel(video)} • Added {formatRelativeTime(video.created_at)}
+                            </div>
+                          </div>
+                        </div>
+                        {!video.downloaded && !isUndownloadableError(video.download_error) && (
+                          <Button variant="outline" size="sm" onClick={() => handleAdHocDownload(video.id)}>
+                            Download
+                          </Button>
+                        )}
                       </div>
-                      <div className="collection-row-info">
-                        <div className="collection-row-title">{video.title}</div>
-                        <div className="collection-row-meta">
-                          {getVideoStatusLabel(video)} • Added {formatRelativeTime(video.created_at)}
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="max-w-2xl">
+                  <form className="space-y-6" onSubmit={handleUpdateSelectedPlaylist}>
+                    <div className="grid grid-cols-1 gap-6">
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Title</label>
+                        <input
+                          type="text"
+                          className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all"
+                          value={editForm.title}
+                          onChange={(e) => updateTitleAndFolder(setEditForm, e.target.value)}
+                          placeholder="Playlist Name"
+                          required
+                        />
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">Resolution Limit</label>
+                          <select
+                            className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all"
+                            value={editForm.resolution_limit}
+                            onChange={(e) => updateEditField("resolution_limit", e.target.value)}
+                          >
+                            <option value="">Best</option>
+                            <option value="1440">1440p</option>
+                            <option value="1080">1080p</option>
+                            <option value="720">720p</option>
+                            <option value="480">480p</option>
+                          </select>
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">Sync Mode</label>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            className="w-full"
+                            onClick={handleToggleSelectedPlaylistActive}
+                          >
+                            {selectedPlaylist?.active ? "Active (Syncing)" : "Inactive (Paused)"}
+                          </Button>
                         </div>
                       </div>
                     </div>
-                    {!video.downloaded && !isUndownloadableError(video.download_error) && (
-                      <button
-                        className="secondary-button btn-small"
-                        onClick={() => handleAdHocDownload(video.id)}
-                      >
-                        Download
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="settings-form-container">
-                <form className="playlist-form max-w-600" onSubmit={handleUpdateSelectedPlaylist}>
-                  <div className="field-grid">
-                    <label className="field-span-full">
-                      <span className="status-label">Title</span>
-                      <input
-                        type="text"
-                        value={editForm.title}
-                        onChange={(e) => updateTitleAndFolder(setEditForm, e.target.value)}
-                        placeholder="Playlist Name"
-                        required
-                      />
-                    </label>
-                    <label>
-                      <span className="status-label">Resolution Limit</span>
-                      <select
-                        value={editForm.resolution_limit}
-                        onChange={(e) => updateEditField("resolution_limit", e.target.value)}
-                      >
-                        <option value="">Best</option>
-                        <option value="1440">1440p</option>
-                        <option value="1080">1080p</option>
-                        <option value="720">720p</option>
-                        <option value="480">480p</option>
-                      </select>
-                    </label>
-                    <label>
-                      <span className="status-label">Sync Mode</span>
-                      <button
-                        type="button"
-                        className="secondary-button w-full"
-                        onClick={handleToggleSelectedPlaylistActive}
-                      >
-                        {selectedPlaylist?.active ? "Active" : "Inactive"}
-                      </button>
-                    </label>
-                  </div>
-                  <div className="mt-32 flex-h">
-                    <button type="submit" className="primary-button" disabled={updatePlaylist.isPending}>
-                      {updatePlaylist.isPending ? "Saving..." : "Save Settings"}
-                    </button>
-                    <button type="button" className="danger-button ml-auto" onClick={handleDeleteSelectedPlaylist}>
-                      Remove Playlist
-                    </button>
-                  </div>
-                </form>
-              </div>
-            )}
-          </section>
+                    
+                    <div className="pt-6 flex items-center justify-between border-t border-border">
+                      <Button type="submit" disabled={updatePlaylist.isPending}>
+                        {updatePlaylist.isPending ? "Saving..." : "Save Settings"}
+                      </Button>
+                      <Button variant="destructive" type="button" onClick={handleDeleteSelectedPlaylist}>
+                        Remove Playlist
+                      </Button>
+                    </div>
+                  </form>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </>
       )}
 
+      {/* Modern Modals would be implemented here using Radix/Shadcn Dialog primitive */}
+      {/* For now keeping existing logic but with improved styles */}
       {isDownloadModalOpen && selectedPlaylist && (
-        <div className="modal-backdrop" role="presentation" onClick={() => setIsDownloadModalOpen(false)}>
-          <section
-            className="modal-panel"
-            role="dialog"
-            aria-modal="true"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="modal-header">
-              <div>
-                <div className="eyebrow">Download batch</div>
-                <h2 className="section-title mb-8">Confirm Next Download</h2>
-                <p className="hint">Previewing next {nextBatchVideos.length} videos from "{selectedPlaylist.title}".</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setIsDownloadModalOpen(false)}>
+          <Card className="w-full max-w-lg shadow-2xl animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+            <CardHeader>
+              <CardTitle>Confirm Download</CardTitle>
+              <CardDescription>Previewing the next {nextBatchVideos.length} videos from "{selectedPlaylist.title}".</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase text-muted-foreground">Batch Size</label>
+                  <select 
+                    className="w-full h-10 px-3 rounded-md border border-input bg-background outline-none text-sm"
+                    value={downloadBatchSize} 
+                    onChange={(event) => setDownloadBatchSize(event.target.value)}
+                  >
+                    {batchSizeOptions.map((option) => (
+                      <option key={option} value={option.toString()}>
+                        {option} {option === 1 ? "video" : "videos"}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase text-muted-foreground">Browser Cookies</label>
+                  <select 
+                    className="w-full h-10 px-3 rounded-md border border-input bg-background outline-none text-sm"
+                    value={downloadBrowser} 
+                    onChange={(event) => setDownloadBrowser(event.target.value)}
+                  >
+                    {browserOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-              <button className="secondary-button" type="button" onClick={() => setIsDownloadModalOpen(false)}>Close</button>
-            </div>
 
-            <div className="field-grid">
-              <label>
-                <span className="status-label">Batch size</span>
-                <select value={downloadBatchSize} onChange={(event) => setDownloadBatchSize(event.target.value)}>
-                  {batchSizeOptions.map((option) => (
-                    <option key={option} value={option.toString()}>
-                      {option} {option === 1 ? "video" : "videos"}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="status-label">Cookies browser</span>
-                <select value={downloadBrowser} onChange={(event) => setDownloadBrowser(event.target.value)}>
-                  {browserOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <div className="collection-list mt-24 max-h-300 scroll-y">
-              {nextBatchVideos.length ? (
-                nextBatchVideos.map((video) => (
-                  <div className="collection-row p-12-16" key={video.id}>
-                    <div className="collection-row-left">
-                      <div className="collection-row-info">
-                        <div className="collection-row-title text-sm">{video.title}</div>
-                        <div className="collection-row-meta text-xs">{video.upload_date || 'Unknown date'} · {video.video_id}</div>
-                      </div>
+              <div className="max-h-60 overflow-y-auto border rounded-md divide-y">
+                {nextBatchVideos.length ? (
+                  nextBatchVideos.map((video) => (
+                    <div className="p-3 flex items-center justify-between hover:bg-muted/50 transition-colors" key={video.id}>
+                      <div className="truncate pr-4 text-sm font-medium">{video.title}</div>
+                      <Badge variant="outline">Queued</Badge>
                     </div>
-                    <span className="status-label text-accent">Queued</span>
-                  </div>
-                ))
-              ) : (
-                <div className="text-center p-12-16 text-muted">No downloadable videos found.</div>
-              )}
-            </div>
-
-            <div className="mt-32">
-              <button
-                className="primary-button"
-                type="button"
+                  ))
+                ) : (
+                  <div className="p-8 text-center text-muted-foreground text-sm">No downloadable videos found.</div>
+                )}
+              </div>
+            </CardContent>
+            <div className="p-6 pt-0 flex justify-end gap-3">
+              <Button variant="ghost" onClick={() => setIsDownloadModalOpen(false)}>Cancel</Button>
+              <Button 
                 disabled={downloadNewVideos.isPending || nextBatchVideos.length === 0}
                 onClick={handleConfirmDownload}
               >
-                {downloadNewVideos.isPending ? "Downloading..." : `Download ${nextBatchVideos.length}`}
-              </button>
+                {downloadNewVideos.isPending ? "Downloading..." : `Download ${nextBatchVideos.length} Videos`}
+              </Button>
             </div>
-          </section>
+          </Card>
         </div>
       )}
 
       {isCreateModalOpen && (
-        <div className="modal-backdrop" role="presentation" onClick={() => setIsCreateModalOpen(false)}>
-          <section
-            className="modal-panel"
-            role="dialog"
-            aria-modal="true"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="modal-header">
-              <div>
-                <div className="eyebrow">New playlist</div>
-                <h2 className="section-title mb-8">Add Playlist</h2>
-              </div>
-              <button className="secondary-button" type="button" onClick={() => setIsCreateModalOpen(false)}>Close</button>
-            </div>
-
-            <form className="playlist-form" onSubmit={handleSubmit}>
-              <div className="field-grid">
-                <label className="field-span-full">
-                  <span className="status-label">Playlist URL</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setIsCreateModalOpen(false)}>
+          <Card className="w-full max-w-lg shadow-2xl animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+            <CardHeader>
+              <CardTitle>Add New Playlist</CardTitle>
+              <CardDescription>Track a new YouTube playlist for automatic syncing.</CardDescription>
+            </CardHeader>
+            <form onSubmit={handleSubmit}>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Playlist URL</label>
                   <input
                     required
                     type="url"
+                    className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all"
+                    placeholder="https://www.youtube.com/playlist?list=..."
                     value={form.source_url}
                     onChange={(event) => updateField("source_url", event.target.value)}
                   />
-                </label>
-                <label>
-                  <span className="status-label">Title</span>
-                  <input
-                    placeholder="Optional before sync"
-                    value={form.title}
-                    onChange={(event) => updateTitleAndFolder(setForm, event.target.value)}
-                  />
-                </label>
-                <label>
-                  <span className="status-label">Resolution limit</span>
-                  <select
-                    value={form.resolution_limit}
-                    onChange={(event) => updateField("resolution_limit", event.target.value)}
-                  >
-                    <option value="">Best</option>
-                    <option value="1440">1440p</option>
-                    <option value="1080">1080p</option>
-                    <option value="720">720p</option>
-                    <option value="480">480p</option>
-                  </select>
-                </label>
-              </div>
-              <div className="mt-12">
-                <button className="primary-button" type="submit" disabled={createPlaylist.isPending}>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Custom Title (Optional)</label>
+                    <input
+                      className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all"
+                      placeholder="My Collection"
+                      value={form.title}
+                      onChange={(event) => updateTitleAndFolder(setForm, event.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Resolution Limit</label>
+                    <select
+                      className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all"
+                      value={form.resolution_limit}
+                      onChange={(event) => updateField("resolution_limit", event.target.value)}
+                    >
+                      <option value="">Best</option>
+                      <option value="1440">1440p</option>
+                      <option value="1080">1080p</option>
+                      <option value="720">720p</option>
+                      <option value="480">480p</option>
+                    </select>
+                  </div>
+                </div>
+              </CardContent>
+              <div className="p-6 pt-0 flex justify-end gap-3">
+                <Button variant="ghost" type="button" onClick={() => setIsCreateModalOpen(false)}>Cancel</Button>
+                <Button type="submit" disabled={createPlaylist.isPending || syncPlaylist.isPending}>
                   {createPlaylist.isPending || syncPlaylist.isPending ? "Creating..." : "Create and Sync"}
-                </button>
+                </Button>
               </div>
             </form>
-          </section>
+          </Card>
         </div>
       )}
     </div>

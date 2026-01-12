@@ -1,207 +1,166 @@
-import { ReactNode } from "react";
-import { NavLink, Route, Routes } from "react-router-dom";
-
-import {
-  OverviewIcon,
-  PlaylistIcon,
-  SettingsIcon,
-  RefreshIcon,
-  SearchIcon,
-  QueueIcon,
-  UserIcon,
-} from "./components/icons";
+import { Route, Routes } from "react-router-dom";
+import { Sidebar } from "./components/layout/sidebar";
+import { Header } from "./components/layout/header";
 import { useAppHealth } from "./features/health/use-app-health";
 import { PlaylistsPage } from "./features/playlists/playlists-page";
 import { AuthorsPage } from "./features/authors/authors-page";
-
-type NavItem = {
-  to: string;
-  label: string;
-  shortLabel: string;
-  description: string;
-  icon: ReactNode;
-};
-
-const navItems: NavItem[] = [
-  {
-    to: "/",
-    label: "Overview",
-    shortLabel: "Home",
-    description: "System dashboard",
-    icon: <OverviewIcon />,
-  },
-  {
-    to: "/playlists",
-    label: "Playlists",
-    shortLabel: "Lists",
-    description: "Manage collections",
-    icon: <PlaylistIcon />,
-  },
-  {
-    to: "/authors",
-    label: "Authors",
-    shortLabel: "Users",
-    description: "Follow channels",
-    icon: <UserIcon />,
-  },
-  {
-    to: "/queue",
-    label: "Queue",
-    shortLabel: "Jobs",
-    description: "Active downloads",
-    icon: <QueueIcon />,
-  },
-  {
-    to: "/settings",
-    label: "Settings",
-    shortLabel: "Setup",
-    description: "System config",
-    icon: <SettingsIcon />,
-  },
-];
+import { 
+  Activity, 
+  Server, 
+  AlertCircle, 
+  CheckCircle2,
+  ExternalLink,
+  ArrowRight
+} from "lucide-react";
 
 function HomePage() {
-  const { data, isLoading, isError } = useAppHealth();
+  const { data, isLoading } = useAppHealth();
 
   return (
-    <div className="home-dashboard">
-      <section className="metric-cards-grid">
-        <article className="metric-card">
-          <span className="metric-card-value">{isLoading ? "..." : "Online"}</span>
-          <span className="metric-card-label">System Status</span>
-        </article>
-        <article className="metric-card accent-blue">
-          <span className="metric-card-value">{data?.environment ?? "..."}</span>
-          <span className="metric-card-label">Environment</span>
-        </article>
-        <article className="metric-card accent-yellow">
-          <span className="metric-card-value">0</span>
-          <span className="metric-card-label">Active Jobs</span>
-        </article>
-        <article className="metric-card accent-red">
-          <span className="metric-card-value">0</span>
-          <span className="metric-card-label">Alerts</span>
-        </article>
-      </section>
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+        <p className="text-muted-foreground mt-2">Welcome back. Here's what's happening with your system.</p>
+      </div>
 
-      <section className="feature-panel grid-bg">
-        <div className="feature-panel-header">
-          <div className="feature-panel-title">
-            <h2>Welcome to yt-down</h2>
-            <p>Track playlists, detect new uploads, and manage local downloads from one UI.</p>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="p-6 rounded-xl border border-border bg-card hover:shadow-md transition-shadow">
+          <div className="flex items-center justify-between mb-4">
+            <span className="p-2 rounded-lg bg-primary/10 text-primary">
+              <Server size={20} />
+            </span>
+            <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-500">
+              <CheckCircle2 size={12} />
+              {isLoading ? "Checking..." : "Healthy"}
+            </span>
           </div>
-          <button className="primary-button">Quick Guide</button>
+          <div className="text-2xl font-bold">{isLoading ? "..." : "Online"}</div>
+          <p className="text-sm text-muted-foreground mt-1">System Status</p>
         </div>
 
-        <div className="collection-list">
-          <div className="collection-row">
-            <div className="collection-row-left">
-              <div className="collection-row-icon accent-soft">
-                <PlaylistIcon />
-              </div>
-              <div className="collection-row-info">
-                <div className="collection-row-title">Explore Playlists</div>
-                <div className="collection-row-meta">Sync your favorite YouTube collections to local storage.</div>
-              </div>
-            </div>
-            <NavLink to="/playlists" className="secondary-button">Show me how</NavLink>
+        <div className="p-6 rounded-xl border border-border bg-card hover:shadow-md transition-shadow">
+          <div className="flex items-center justify-between mb-4">
+            <span className="p-2 rounded-lg bg-blue-500/10 text-blue-500">
+              <Activity size={20} />
+            </span>
           </div>
-          <div className="collection-row">
-            <div className="collection-row-left">
-              <div className="collection-row-icon blue-soft">
-                <OverviewIcon />
-              </div>
-              <div className="collection-row-info">
-                <div className="collection-row-title">Follow Authors</div>
-                <div className="collection-row-meta">Stay updated with new videos from your favorite creators.</div>
-              </div>
+          <div className="text-2xl font-bold">{data?.environment ?? "..."}</div>
+          <p className="text-sm text-muted-foreground mt-1">Environment</p>
+        </div>
+
+        <div className="p-6 rounded-xl border border-border bg-card hover:shadow-md transition-shadow">
+          <div className="flex items-center justify-between mb-4">
+            <span className="p-2 rounded-lg bg-amber-500/10 text-amber-500">
+              <Activity size={20} />
+            </span>
+          </div>
+          <div className="text-2xl font-bold">0</div>
+          <p className="text-sm text-muted-foreground mt-1">Active Jobs</p>
+        </div>
+
+        <div className="p-6 rounded-xl border border-border bg-card hover:shadow-md transition-shadow">
+          <div className="flex items-center justify-between mb-4">
+            <span className="p-2 rounded-lg bg-destructive/10 text-destructive">
+              <AlertCircle size={20} />
+            </span>
+          </div>
+          <div className="text-2xl font-bold">0</div>
+          <p className="text-sm text-muted-foreground mt-1">System Alerts</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="p-8 rounded-2xl border border-border bg-card relative overflow-hidden group">
+          <div className="absolute top-0 right-0 p-8 text-primary/5 group-hover:text-primary/10 transition-colors">
+            <Activity size={120} />
+          </div>
+          <div className="relative z-10">
+            <h2 className="text-2xl font-bold">Manage Playlists</h2>
+            <p className="text-muted-foreground mt-2 max-w-sm">
+              Sync your favorite YouTube collections and manage local downloads effortlessly.
+            </p>
+            <div className="mt-8 flex items-center gap-4">
+              <button className="px-4 py-2 rounded-md bg-primary text-primary-foreground font-medium hover:opacity-90 transition-opacity flex items-center gap-2">
+                Get Started <ArrowRight size={16} />
+              </button>
+              <button className="px-4 py-2 rounded-md border border-border bg-background font-medium hover:bg-muted transition-colors flex items-center gap-2">
+                Documentation <ExternalLink size={16} />
+              </button>
             </div>
-            <NavLink to="/authors" className="secondary-button">Show me how</NavLink>
           </div>
         </div>
-      </section>
+
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold px-1">Recent Activity</h3>
+          <div className="rounded-xl border border-border overflow-hidden">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="p-4 bg-card border-b border-border last:border-0 flex items-center justify-between hover:bg-muted/50 transition-colors cursor-pointer">
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
+                    <CheckCircle2 size={18} className="text-emerald-500" />
+                  </div>
+                  <div>
+                    <div className="font-medium">System Rescan Completed</div>
+                    <div className="text-xs text-muted-foreground">Successfully updated library metadata.</div>
+                  </div>
+                </div>
+                <div className="text-xs text-muted-foreground font-medium">
+                  {i}h ago
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
 function PlaceholderPage({ title, description }: { title: string; description: string }) {
   return (
-    <section className="feature-panel grid-bg">
-      <div className="feature-panel-header">
-        <div className="feature-panel-title">
-          <h2>{title}</h2>
-          <p>{description}</p>
-        </div>
+    <div className="h-[calc(100vh-12rem)] flex flex-col items-center justify-center text-center p-8">
+      <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-6">
+        <Activity size={32} className="text-muted-foreground" />
       </div>
-      <div className="empty-state">
-        This feature is currently under development.
+      <h2 className="text-2xl font-bold">{title}</h2>
+      <p className="text-muted-foreground mt-2 max-w-md">{description}</p>
+      <div className="mt-8 p-4 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-500 text-sm font-medium">
+        This module is currently in development.
       </div>
-    </section>
-  );
-}
-
-function TopBar() {
-  return (
-    <header className="topbar">
-      <div className="topbar-left">
-        <div className="brand-lockup">
-          <div className="brand-logo">YD</div>
-          <span className="brand-name">yt-down</span>
-        </div>
-        <div className="topbar-search">
-          <SearchIcon />
-          <input type="text" placeholder="Search videos, playlists..." />
-        </div>
-      </div>
-      <div className="topbar-right">
-        <button className="secondary-button">Guides</button>
-        <div className="avatar">YS</div>
-      </div>
-    </header>
-  );
-}
-
-function SubNavBar() {
-  return (
-    <nav className="subnavbar">
-      {navItems.map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          end={item.to === "/"}
-          className={({ isActive }) => `nav-tab ${isActive ? "active" : ""}`}
-        >
-          {item.label}
-        </NavLink>
-      ))}
-    </nav>
+    </div>
   );
 }
 
 export function App() {
   return (
-    <div className="app-shell redesigned">
-      <TopBar />
-      <SubNavBar />
-
-      <main className="content">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/playlists" element={<PlaylistsPage />} />
-          <Route path="/playlists/:playlistId" element={<PlaylistsPage />} />
-          <Route path="/authors" element={<AuthorsPage />} />
-          <Route path="/queue" element={<PlaceholderPage title="Queue" description="View and manage active download jobs." />} />
-          <Route
-            path="/settings"
-            element={
-              <PlaceholderPage
-                title="Settings"
-                description="Configure MEDIA_ROOT, API keys, and operational defaults."
+    <div className="flex min-h-screen bg-background text-foreground selection:bg-primary/20">
+      <Sidebar />
+      <div className="flex-1 flex flex-col min-w-0">
+        <Header />
+        <main className="flex-1 p-8 lg:p-10 overflow-y-auto">
+          <div className="max-w-7xl mx-auto">
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/playlists" element={<PlaylistsPage />} />
+              <Route path="/playlists/:playlistId" element={<PlaylistsPage />} />
+              <Route path="/authors" element={<AuthorsPage />} />
+              <Route 
+                path="/queue" 
+                element={<PlaceholderPage title="Download Queue" description="Monitor and manage your active download tasks in real-time." />} 
               />
-            }
-          />
-        </Routes>
-      </main>
+              <Route
+                path="/settings"
+                element={
+                  <PlaceholderPage
+                    title="Settings"
+                    description="Configure storage paths, resolution defaults, and system preferences."
+                  />
+                }
+              />
+            </Routes>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
