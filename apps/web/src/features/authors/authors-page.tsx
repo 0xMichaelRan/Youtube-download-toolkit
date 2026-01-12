@@ -29,7 +29,7 @@ export function AuthorsPage() {
             <h2>Authors</h2>
             <p>Follow YouTube channels and auto-download new uploads.</p>
           </div>
-          <div style={{ display: 'flex', gap: '12px' }}>
+          <div className="flex-h">
             <button className="primary-button">
               <PlusIcon />
               Follow Author
@@ -45,7 +45,7 @@ export function AuthorsPage() {
         </div>
       </section>
 
-      <section className="feature-panel grid-bg" style={{ marginTop: '32px' }}>
+      <section className="feature-panel grid-bg mt-32">
         <div className="feature-panel-header">
           <div className="feature-panel-title">
             <h2>Recommended</h2>

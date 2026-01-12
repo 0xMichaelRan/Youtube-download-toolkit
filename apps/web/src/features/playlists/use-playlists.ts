@@ -1,8 +1,6 @@
-import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
-  ACTIVITY_STREAM_URL,
   createPlaylist,
   deletePlaylist,
   downloadVideo,
@@ -11,42 +9,12 @@ import {
   fetchPlaylistVideos,
   fetchPlaylists,
   fetchVideos,
-  openPlaylistFolder,
-  pickPlaylistFolder,
   rescanLibrary,
   syncPlaylist,
-  type ActivityResponse,
   type CreatePlaylistInput,
   type UpdatePlaylistInput,
   updatePlaylist,
 } from "../../api/client";
-
-const ACTIVITY_HISTORY_STORAGE_KEY = "yt-down:activity-history:v1";
-const ACTIVITY_HISTORY_LIMIT = 100;
-
-function loadPersistedActivityEvents(): ActivityResponse[] {
-  if (typeof window === "undefined") {
-    return [];
-  }
-
-  try {
-    const raw = window.localStorage.getItem(ACTIVITY_HISTORY_STORAGE_KEY);
-    if (!raw) {
-      return [];
-    }
-
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    return parsed.filter((item): item is ActivityResponse => {
-      return typeof item === "object" && item !== null && "operation" in item;
-    }).slice(0, ACTIVITY_HISTORY_LIMIT);
-  } catch {
-    return [];
-  }
-}
 
 export function usePlaylists() {
   return useQuery({
@@ -61,75 +29,6 @@ export function useCookieBrowsers() {
     queryFn: fetchCookieBrowsers,
     staleTime: 60_000,
   });
-}
-
-export function useActivity() {
-  const initialEvents = loadPersistedActivityEvents();
-  const [events, setEvents] = useState<ActivityResponse[]>(initialEvents);
-  const [data, setData] = useState<ActivityResponse | undefined>(initialEvents[0]);
-  const [error, setError] = useState<Error | null>(null);
-  const [isLoading, setIsLoading] = useState(events.length === 0);
-
-  useEffect(() => {
-    let closed = false;
-    const eventSource = new EventSource(ACTIVITY_STREAM_URL);
-
-    const handleMessage = (event: MessageEvent<string>) => {
-      try {
-        const payload = JSON.parse(event.data) as ActivityResponse;
-        if (closed) {
-          return;
-        }
-        setData(payload);
-        setEvents((current) => {
-          return [payload, ...current].slice(0, ACTIVITY_HISTORY_LIMIT);
-        });
-        setError(null);
-        setIsLoading(false);
-      } catch (parseError) {
-        if (closed) {
-          return;
-        }
-        setError(parseError instanceof Error ? parseError : new Error("Invalid activity payload"));
-        setIsLoading(false);
-      }
-    };
-
-    eventSource.addEventListener("activity", handleMessage);
-    eventSource.onerror = () => {
-      if (closed || eventSource.readyState !== EventSource.CLOSED) {
-        return;
-      }
-      setError(new Error("Activity stream disconnected"));
-      setIsLoading(false);
-    };
-
-    return () => {
-      closed = true;
-      eventSource.removeEventListener("activity", handleMessage);
-      eventSource.close();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-
-    try {
-      window.localStorage.setItem(ACTIVITY_HISTORY_STORAGE_KEY, JSON.stringify(events.slice(0, ACTIVITY_HISTORY_LIMIT)));
-    } catch {
-      // Ignore storage errors to avoid breaking live activity updates.
-    }
-  }, [events]);
-
-  return {
-    data,
-    events,
-    error,
-    isError: Boolean(error),
-    isLoading,
-  };
 }
 
 export function useCreatePlaylist() {
@@ -262,17 +161,5 @@ export function useRescanLibrary() {
         queryClient.invalidateQueries({ queryKey: ["videos"] }),
       ]);
     },
-  });
-}
-
-export function useOpenPlaylistFolder() {
-  return useMutation({
-    mutationFn: (playlistId: string) => openPlaylistFolder(playlistId),
-  });
-}
-
-export function usePickPlaylistFolder() {
-  return useMutation({
-    mutationFn: (playlistId: string) => pickPlaylistFolder(playlistId),
   });
 }

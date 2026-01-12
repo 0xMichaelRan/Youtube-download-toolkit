@@ -4,22 +4,6 @@ export type HealthResponse = {
   environment: string;
 };
 
-export type ActivityResponse = {
-  status: string;
-  operation: string | null;
-  is_active: boolean;
-  playlist_id: string | null;
-  playlist_title: string | null;
-  video_id: string | null;
-  video_title: string | null;
-  message: string | null;
-  items_completed: number;
-  items_total: number | null;
-  started_at: string | null;
-  updated_at: string | null;
-  finished_at: string | null;
-};
-
 export type Playlist = {
   id: string;
   source_url: string;
@@ -109,14 +93,8 @@ export type LibraryRescanResponse = {
   unchanged_videos: number;
 };
 
-export type PickPlaylistFolderResponse = {
-  selected_path: string | null;
-};
-
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8001/api";
-
-export const ACTIVITY_STREAM_URL = `${API_BASE_URL}/activity/stream`;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -151,10 +129,6 @@ export async function fetchHealth(): Promise<HealthResponse> {
 }
 
 fetchHealth.endpoint = `${API_BASE_URL}/health`;
-
-export async function fetchActivity(): Promise<ActivityResponse> {
-  return request<ActivityResponse>("/activity");
-}
 
 export async function fetchPlaylists(): Promise<PlaylistListResponse> {
   return request<PlaylistListResponse>("/playlists");
@@ -220,18 +194,6 @@ export async function updatePlaylist(
 export async function deletePlaylist(playlistId: string): Promise<void> {
   await request<void>(`/playlists/${playlistId}`, {
     method: "DELETE",
-  });
-}
-
-export async function openPlaylistFolder(playlistId: string): Promise<void> {
-  await request<void>(`/playlists/${playlistId}/open-folder`, {
-    method: "POST",
-  });
-}
-
-export async function pickPlaylistFolder(playlistId: string): Promise<PickPlaylistFolderResponse> {
-  return request<PickPlaylistFolderResponse>(`/playlists/${playlistId}/pick-folder`, {
-    method: "POST",
   });
 }
 

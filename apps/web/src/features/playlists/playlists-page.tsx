@@ -15,7 +15,6 @@ import {
 } from "../../components/icons";
 import {
   formatRelativeTime,
-  toPlaylistUrl,
   isUndownloadableError,
 } from "../../utils";
 import {
@@ -288,7 +287,7 @@ export function PlaylistsPage() {
                 <h2>Playlists</h2>
                 <p>Track playlists and detect new uploads automatically.</p>
               </div>
-              <div style={{ display: 'flex', gap: '12px' }}>
+              <div className="flex-h">
                 <button
                   className="secondary-button"
                   onClick={() => rescanLibrary.mutate()}
@@ -326,8 +325,7 @@ export function PlaylistsPage() {
                       </div>
                     </div>
                     <button
-                      className="secondary-button"
-                      style={{ minHeight: '32px', padding: '0 12px', fontSize: '0.85rem' }}
+                      className="secondary-button btn-small"
                       onClick={() => navigate(`/playlists/${playlist.id}`)}
                     >
                       View
@@ -362,11 +360,11 @@ export function PlaylistsPage() {
           <section className="feature-panel grid-bg">
             <div className="feature-panel-header">
               <div className="feature-panel-title">
-                <Link to="/playlists" style={{ color: 'var(--accent)', fontSize: '0.9rem', fontWeight: 600, display: 'block', marginBottom: '8px' }}>← Back to Playlists</Link>
+                <Link to="/playlists" className="text-accent text-sm text-semibold d-block mb-8">← Back to Playlists</Link>
                 <h2>{selectedPlaylist?.title}</h2>
-                <p style={{ fontSize: '0.9rem', opacity: 0.8 }}>{selectedPlaylist?.source_url}</p>
+                <p className="text-sm opacity-80">{selectedPlaylist?.source_url}</p>
               </div>
-              <div style={{ display: 'flex', gap: '12px' }}>
+              <div className="flex-h">
                 <button
                   className="secondary-button"
                   onClick={() => syncPlaylist.mutate(selectedPlaylist!.id)}
@@ -386,18 +384,16 @@ export function PlaylistsPage() {
               </div>
             </div>
 
-            <div className="subnavbar" style={{ padding: 0, marginBottom: '24px', borderBottom: '1px solid var(--panel-border)', height: 'auto' }}>
+            <div className="subnavbar p-0 mb-24 no-border h-auto">
               <button
-                className={`nav-tab ${detailContentTab === "settings" ? "active" : ""}`}
+                className={`nav-tab p-12-16 ${detailContentTab === "settings" ? "active" : ""}`}
                 onClick={() => setDetailContentTab("settings")}
-                style={{ padding: '12px 16px' }}
               >
                 Settings
               </button>
               <button
-                className={`nav-tab ${detailContentTab === "videos" ? "active" : ""}`}
+                className={`nav-tab p-12-16 ${detailContentTab === "videos" ? "active" : ""}`}
                 onClick={() => setDetailContentTab("videos")}
-                style={{ padding: '12px 16px' }}
               >
                 Videos
               </button>
@@ -425,8 +421,7 @@ export function PlaylistsPage() {
                     </div>
                     {!video.downloaded && !isUndownloadableError(video.download_error) && (
                       <button
-                        className="secondary-button"
-                        style={{ minHeight: '32px', padding: '0 12px', fontSize: '0.85rem' }}
+                        className="secondary-button btn-small"
                         onClick={() => handleAdHocDownload(video.id)}
                       >
                         Download
@@ -437,7 +432,7 @@ export function PlaylistsPage() {
               </div>
             ) : (
               <div className="settings-form-container">
-                <form className="playlist-form" onSubmit={handleUpdateSelectedPlaylist} style={{ maxWidth: '600px' }}>
+                <form className="playlist-form max-w-600" onSubmit={handleUpdateSelectedPlaylist}>
                   <div className="field-grid">
                     <label className="field-span-full">
                       <span className="status-label">Title</span>
@@ -466,19 +461,18 @@ export function PlaylistsPage() {
                       <span className="status-label">Sync Mode</span>
                       <button
                         type="button"
-                        className="secondary-button"
+                        className="secondary-button w-full"
                         onClick={handleToggleSelectedPlaylistActive}
-                        style={{ width: '100%' }}
                       >
                         {selectedPlaylist?.active ? "Active" : "Inactive"}
                       </button>
                     </label>
                   </div>
-                  <div style={{ marginTop: '32px', display: 'flex', gap: '12px' }}>
+                  <div className="mt-32 flex-h">
                     <button type="submit" className="primary-button" disabled={updatePlaylist.isPending}>
                       {updatePlaylist.isPending ? "Saving..." : "Save Settings"}
                     </button>
-                    <button type="button" className="danger-button" onClick={handleDeleteSelectedPlaylist} style={{ marginLeft: 'auto' }}>
+                    <button type="button" className="danger-button ml-auto" onClick={handleDeleteSelectedPlaylist}>
                       Remove Playlist
                     </button>
                   </div>
@@ -500,7 +494,7 @@ export function PlaylistsPage() {
             <div className="modal-header">
               <div>
                 <div className="eyebrow">Download batch</div>
-                <h2 className="section-title" style={{ margin: '8px 0' }}>Confirm Next Download</h2>
+                <h2 className="section-title mb-8">Confirm Next Download</h2>
                 <p className="hint">Previewing next {nextBatchVideos.length} videos from "{selectedPlaylist.title}".</p>
               </div>
               <button className="secondary-button" type="button" onClick={() => setIsDownloadModalOpen(false)}>Close</button>
@@ -529,25 +523,25 @@ export function PlaylistsPage() {
               </label>
             </div>
 
-            <div className="collection-list" style={{ marginTop: '24px', maxHeight: '300px', overflowY: 'auto' }}>
+            <div className="collection-list mt-24 max-h-300 scroll-y">
               {nextBatchVideos.length ? (
                 nextBatchVideos.map((video) => (
-                  <div className="collection-row" key={video.id} style={{ padding: '12px 16px' }}>
+                  <div className="collection-row p-12-16" key={video.id}>
                     <div className="collection-row-left">
                       <div className="collection-row-info">
-                        <div className="collection-row-title" style={{ fontSize: '0.95rem' }}>{video.title}</div>
-                        <div className="collection-row-meta" style={{ fontSize: '0.8rem' }}>{video.upload_date || 'Unknown date'} · {video.video_id}</div>
+                        <div className="collection-row-title text-sm">{video.title}</div>
+                        <div className="collection-row-meta text-xs">{video.upload_date || 'Unknown date'} · {video.video_id}</div>
                       </div>
                     </div>
-                    <span className="status-label" style={{ color: 'var(--accent)' }}>Queued</span>
+                    <span className="status-label text-accent">Queued</span>
                   </div>
                 ))
               ) : (
-                <div style={{ padding: '24px', textAlign: 'center', color: 'var(--muted)' }}>No downloadable videos found.</div>
+                <div className="text-center p-12-16 text-muted">No downloadable videos found.</div>
               )}
             </div>
 
-            <div style={{ marginTop: '32px' }}>
+            <div className="mt-32">
               <button
                 className="primary-button"
                 type="button"
@@ -572,7 +566,7 @@ export function PlaylistsPage() {
             <div className="modal-header">
               <div>
                 <div className="eyebrow">New playlist</div>
-                <h2 className="section-title" style={{ margin: '8px 0' }}>Add Playlist</h2>
+                <h2 className="section-title mb-8">Add Playlist</h2>
               </div>
               <button className="secondary-button" type="button" onClick={() => setIsCreateModalOpen(false)}>Close</button>
             </div>
@@ -610,7 +604,7 @@ export function PlaylistsPage() {
                   </select>
                 </label>
               </div>
-              <div style={{ marginTop: '12px' }}>
+              <div className="mt-12">
                 <button className="primary-button" type="submit" disabled={createPlaylist.isPending}>
                   {createPlaylist.isPending || syncPlaylist.isPending ? "Creating..." : "Create and Sync"}
                 </button>
