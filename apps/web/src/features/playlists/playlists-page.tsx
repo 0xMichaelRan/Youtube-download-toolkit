@@ -285,11 +285,11 @@ export function PlaylistsPage() {
                 disabled={rescanLibrary.isPending}
               >
                 <RefreshCw size={16} className={cn("mr-2", rescanLibrary.isPending && "animate-spin")} />
-                Rescan Library
+                Rescan
               </Button>
               <Button onClick={() => setIsCreateModalOpen(true)}>
                 <Plus size={16} className="mr-2" />
-                Add Playlist
+                Add
               </Button>
             </div>
           </div>
@@ -361,7 +361,7 @@ export function PlaylistsPage() {
                           </div>
                         </div>
                         <Button variant="ghost" size="sm" onClick={() => navigate(`/playlists/${playlist.id}`)}>
-                          View Details
+                          View
                         </Button>
                       </div>
                     );
@@ -394,12 +394,12 @@ export function PlaylistsPage() {
                   disabled={syncPlaylist.isPending}
                 >
                   <RefreshCw size={16} className={cn("mr-2", syncPlaylist.isPending && "animate-spin")} />
-                  {syncPlaylist.isPending ? "Syncing..." : "Sync Now"}
+                  {syncPlaylist.isPending ? "Syncing..." : "Sync"}
                 </Button>
                 {selectedPlaylist?.active && (
                   <Button onClick={handleOpenDownloadModal}>
                     <Play size={16} className="mr-2 fill-current" />
-                    Download New
+                    Download
                   </Button>
                 )}
               </div>
@@ -490,7 +490,7 @@ export function PlaylistsPage() {
                         </div>
                         {!video.downloaded && !isUndownloadableError(video.download_error) && (
                           <Button variant="outline" size="sm" onClick={() => handleAdHocDownload(video.id)}>
-                            Download
+                            Get
                           </Button>
                         )}
                       </div>
@@ -544,10 +544,10 @@ export function PlaylistsPage() {
                     
                     <div className="pt-6 flex items-center justify-between border-t border-border">
                       <Button type="submit" disabled={updatePlaylist.isPending}>
-                        {updatePlaylist.isPending ? "Saving..." : "Save Settings"}
+                        {updatePlaylist.isPending ? "Saving..." : "Save"}
                       </Button>
                       <Button variant="destructive" type="button" onClick={handleDeleteSelectedPlaylist}>
-                        Remove Playlist
+                        Remove
                       </Button>
                     </div>
                   </form>
@@ -618,7 +618,7 @@ export function PlaylistsPage() {
                 disabled={downloadNewVideos.isPending || nextBatchVideos.length === 0}
                 onClick={handleConfirmDownload}
               >
-                {downloadNewVideos.isPending ? "Downloading..." : `Download ${nextBatchVideos.length} Videos`}
+                {downloadNewVideos.isPending ? "Downloading..." : `Download ${nextBatchVideos.length}`}
               </Button>
             </div>
           </Card>
@@ -674,7 +674,7 @@ export function PlaylistsPage() {
               <div className="p-6 pt-0 flex justify-end gap-3">
                 <Button variant="ghost" type="button" onClick={() => setIsCreateModalOpen(false)}>Cancel</Button>
                 <Button type="submit" disabled={createPlaylist.isPending || syncPlaylist.isPending}>
-                  {createPlaylist.isPending || syncPlaylist.isPending ? "Creating..." : "Create and Sync"}
+                  {createPlaylist.isPending || syncPlaylist.isPending ? "Creating..." : "Create"}
                 </Button>
               </div>
             </form>

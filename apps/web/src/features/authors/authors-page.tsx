@@ -13,7 +13,7 @@ export function AuthorsPage() {
         </div>
         <Button>
           <Plus size={16} className="mr-2" />
-          Follow Author
+          Follow
         </Button>
       </div>
 
@@ -60,7 +60,7 @@ export function AuthorsPage() {
                 Follow your favorite creators to stay updated with their latest content automatically.
               </p>
               <Button variant="outline" className="mt-6">
-                Explore Recommendations
+                Explore
               </Button>
             </div>
           </CardContent>

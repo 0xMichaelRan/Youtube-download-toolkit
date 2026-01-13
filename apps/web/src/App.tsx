@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Route, Routes } from "react-router-dom";
 import { Sidebar } from "./components/layout/sidebar";
 import { Header } from "./components/layout/header";
@@ -12,6 +13,7 @@ import {
   ExternalLink,
   ArrowRight
 } from "lucide-react";
+import { Button } from "./components/ui/button";
 
 function HomePage() {
   const { data, isLoading } = useAppHealth();
@@ -80,12 +82,12 @@ function HomePage() {
               Sync your favorite YouTube collections and manage local downloads effortlessly.
             </p>
             <div className="mt-8 flex items-center gap-4">
-              <button className="px-4 py-2 rounded-md bg-primary text-primary-foreground font-medium hover:opacity-90 transition-opacity flex items-center gap-2">
+              <Button className="flex items-center gap-2">
                 Get Started <ArrowRight size={16} />
-              </button>
-              <button className="px-4 py-2 rounded-md border border-border bg-background font-medium hover:bg-muted transition-colors flex items-center gap-2">
-                Documentation <ExternalLink size={16} />
-              </button>
+              </Button>
+              <Button variant="outline" className="flex items-center gap-2">
+                Docs <ExternalLink size={16} />
+              </Button>
             </div>
           </div>
         </div>
@@ -100,8 +102,8 @@ function HomePage() {
                     <CheckCircle2 size={18} className="text-emerald-500" />
                   </div>
                   <div>
-                    <div className="font-medium">System Rescan Completed</div>
-                    <div className="text-xs text-muted-foreground">Successfully updated library metadata.</div>
+                    <div className="font-medium text-sm">Library Rescan</div>
+                    <div className="text-xs text-muted-foreground">Successfully updated metadata.</div>
                   </div>
                 </div>
                 <div className="text-xs text-muted-foreground font-medium">
@@ -125,18 +127,20 @@ function PlaceholderPage({ title, description }: { title: string; description: s
       <h2 className="text-2xl font-bold">{title}</h2>
       <p className="text-muted-foreground mt-2 max-w-md">{description}</p>
       <div className="mt-8 p-4 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-500 text-sm font-medium">
-        This module is currently in development.
+        Module in development.
       </div>
     </div>
   );
 }
 
 export function App() {
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
   return (
     <div className="flex min-h-screen bg-background text-foreground selection:bg-primary/20">
-      <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header />
+      <Sidebar isCollapsed={isSidebarCollapsed} />
+      <div className="flex-1 flex flex-col min-w-0 transition-all duration-300">
+        <Header onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)} isSidebarCollapsed={isSidebarCollapsed} />
         <main className="flex-1 p-8 lg:p-10 overflow-y-auto">
           <div className="max-w-7xl mx-auto">
             <Routes>
@@ -146,14 +150,14 @@ export function App() {
               <Route path="/authors" element={<AuthorsPage />} />
               <Route 
                 path="/queue" 
-                element={<PlaceholderPage title="Download Queue" description="Monitor and manage your active download tasks in real-time." />} 
+                element={<PlaceholderPage title="Download Queue" description="Monitor and manage active download tasks." />} 
               />
               <Route
                 path="/settings"
                 element={
                   <PlaceholderPage
                     title="Settings"
-                    description="Configure storage paths, resolution defaults, and system preferences."
+                    description="Configure storage paths and system preferences."
                   />
                 }
               />
