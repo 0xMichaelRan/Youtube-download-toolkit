@@ -1,9 +1,18 @@
 import { Plus, Users, User, ArrowRight } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchAuthors } from "../../api/client";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../components/ui/card";
 import { cn } from "../../utils/ui";
 
 export function AuthorsPage() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["authors"],
+    queryFn: fetchAuthors,
+  });
+  const authors = data?.items ?? [];
+  const activeAuthors = authors.filter((author) => author.active);
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="flex items-center justify-between">
@@ -20,13 +29,13 @@ export function AuthorsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold">0</div>
+            <div className="text-2xl font-bold">{isLoading ? "..." : authors.length}</div>
             <p className="text-sm text-muted-foreground mt-1">Tracked Authors</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-primary">0</div>
+            <div className="text-2xl font-bold text-primary">{isLoading ? "..." : activeAuthors.length}</div>
             <p className="text-sm text-muted-foreground mt-1">Active Monitoring</p>
           </CardContent>
         </Card>
@@ -51,18 +60,31 @@ export function AuthorsPage() {
             <CardDescription>Channels you are currently monitoring for new content.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col items-center justify-center py-12 text-center border-2 border-dashed rounded-lg bg-muted/30">
-              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-4 text-muted-foreground">
-                <Users size={24} />
+            {authors.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center border-2 border-dashed rounded-lg bg-muted/30">
+                <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-4 text-muted-foreground">
+                  <Users size={24} />
+                </div>
+                <h3 className="text-lg font-semibold">No authors followed yet</h3>
+                <p className="text-sm text-muted-foreground mt-1 max-w-xs">
+                  Paste a video URL on the Dashboard to initialize an author folder and start a download.
+                </p>
               </div>
-              <h3 className="text-lg font-semibold">No authors followed yet</h3>
-              <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-                Follow your favorite creators to stay updated with their latest content automatically.
-              </p>
-              <Button variant="outline" className="mt-6">
-                Explore
-              </Button>
-            </div>
+            ) : (
+              <div className="space-y-3">
+                {authors.map((author) => (
+                  <div key={author.id} className="flex items-center justify-between rounded-lg border p-4">
+                    <div>
+                      <div className="font-semibold">{author.title}</div>
+                      <div className="text-xs text-muted-foreground">{author.folder_path}</div>
+                    </div>
+                    <a href={author.source_url} target="_blank" rel="noreferrer">
+                      <Button variant="outline" size="sm">Open</Button>
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 

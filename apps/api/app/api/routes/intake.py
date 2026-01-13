@@ -1,0 +1,120 @@
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db
+from app.models import Playlist
+from app.schemas.author import AuthorRead, AuthorVideoRead
+from app.schemas.playlist import PlaylistRead
+from app.services.authors import (
+    download_author_video,
+    upsert_author_for_video,
+    upsert_author_video,
+)
+from app.services.playlists import prepare_new_playlist_folder, sync_playlist
+from app.services.ytdlp import YtDlpError, fetch_flat_playlist, fetch_video_metadata
+
+router = APIRouter()
+
+
+class YouTubeIntakeRequest(BaseModel):
+    url: str = Field(min_length=1)
+    resolution_limit: int | None = Field(default=720, ge=1)
+    cookies_browser: str | None = None
+
+
+class YouTubeIntakeResponse(BaseModel):
+    kind: str
+    playlist: PlaylistRead | None = None
+    author: AuthorRead | None = None
+    video: AuthorVideoRead | None = None
+    downloaded_videos: int = 0
+    failed_videos: int = 0
+
+
+def _is_playlist_url(url: str) -> bool:
+    return "list=" in url or "/playlist" in url
+
+
+@router.post("/youtube-url", response_model=YouTubeIntakeResponse)
+def intake_youtube_url(
+    payload: YouTubeIntakeRequest, db: Session = Depends(get_db)
+) -> YouTubeIntakeResponse:
+    url = payload.url.strip()
+    if not url:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="YouTube URL is required",
+        )
+
+    try:
+        if _is_playlist_url(url):
+            playlist = db.scalar(select(Playlist).where(Playlist.source_url == url))
+            if playlist is None:
+                snapshot = fetch_flat_playlist(url)
+                folder_name, folder_path, use_title_as_folder = prepare_new_playlist_folder(
+                    db,
+                    title=snapshot.title,
+                    folder_name=None,
+                    folder_path=None,
+                )
+                playlist = Playlist(
+                    source_url=url,
+                    playlist_id=snapshot.playlist_id,
+                    title=snapshot.title,
+                    folder_name=folder_name,
+                    folder_path=folder_path,
+                    use_title_as_folder=use_title_as_folder,
+                    resolution_limit=payload.resolution_limit,
+                    active=True,
+                )
+                db.add(playlist)
+                db.commit()
+                db.refresh(playlist)
+            result = sync_playlist(db, playlist.id)
+            return YouTubeIntakeResponse(
+                kind="playlist",
+                playlist=PlaylistRead.model_validate(result.playlist),
+            )
+
+        snapshot = fetch_video_metadata(url)
+        author = upsert_author_for_video(db, snapshot)
+        video = upsert_author_video(db, author, snapshot)
+        db.commit()
+        db.refresh(author)
+        db.refresh(video)
+        downloaded, failed = download_author_video(
+            db,
+            author,
+            video,
+            resolution_limit=payload.resolution_limit,
+            cookies_browser=payload.cookies_browser,
+        )
+        db.refresh(author)
+        db.refresh(video)
+        return YouTubeIntakeResponse(
+            kind="author",
+            author=AuthorRead.model_validate(author),
+            video=AuthorVideoRead.model_validate(video),
+            downloaded_videos=downloaded,
+            failed_videos=failed,
+        )
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="YouTube URL already exists"
+        ) from exc
+    except YtDlpError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
+        ) from exc
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        ) from exc

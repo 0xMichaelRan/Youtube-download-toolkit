@@ -1,0 +1,108 @@
+from datetime import UTC, datetime
+from pathlib import Path
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.models import Author, AuthorVideo
+from app.services.playlists import build_folder_path, resolve_unique_folder_name
+from app.services.ytdlp import VideoSnapshot, download_video
+
+
+def list_authors(db: Session) -> list[Author]:
+    return db.scalars(select(Author).order_by(Author.created_at.desc())).all()
+
+
+def list_author_videos(db: Session, author_id: UUID) -> list[AuthorVideo]:
+    return db.scalars(
+        select(AuthorVideo)
+        .where(AuthorVideo.author_id == author_id)
+        .order_by(AuthorVideo.created_at.desc())
+    ).all()
+
+
+def upsert_author_for_video(db: Session, snapshot: VideoSnapshot) -> Author:
+    source_url = snapshot.channel_url or snapshot.webpage_url
+    author = db.scalar(select(Author).where(Author.source_url == source_url))
+    if author is None and snapshot.channel_id:
+        author = db.scalar(select(Author).where(Author.channel_id == snapshot.channel_id))
+
+    title = snapshot.channel or "YouTube Author"
+    if author is None:
+        folder_name = resolve_unique_folder_name(db, title)
+        author = Author(
+            source_url=source_url,
+            channel_id=snapshot.channel_id,
+            title=title,
+            folder_name=folder_name,
+            folder_path=build_folder_path(folder_name),
+            active=True,
+        )
+        db.add(author)
+        db.flush()
+    else:
+        author.channel_id = snapshot.channel_id or author.channel_id
+        author.title = title
+        author.source_url = source_url
+
+    return author
+
+
+def upsert_author_video(
+    db: Session, author: Author, snapshot: VideoSnapshot
+) -> AuthorVideo:
+    video = db.scalar(
+        select(AuthorVideo).where(
+            AuthorVideo.author_id == author.id,
+            AuthorVideo.video_id == snapshot.video_id,
+        )
+    )
+    if video is None:
+        video = AuthorVideo(author_id=author.id, video_id=snapshot.video_id)
+        db.add(video)
+
+    video.title = snapshot.title
+    video.upload_date = snapshot.upload_date.date() if snapshot.upload_date else video.upload_date
+    video.duration_seconds = snapshot.duration_seconds
+    video.webpage_url = snapshot.webpage_url
+    video.thumbnail_url = snapshot.thumbnail_url
+    video.metadata_json = snapshot.metadata_json
+    return video
+
+
+def download_author_video(
+    db: Session,
+    author: Author,
+    video: AuthorVideo,
+    resolution_limit: int | None = None,
+    cookies_browser: str | None = None,
+) -> tuple[int, int]:
+    output_dir = Path(author.folder_path)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_template = str(output_dir / "%(upload_date)s %(title)s.%(ext)s")
+
+    try:
+        result = download_video(
+            url=video.webpage_url,
+            output_template=output_template,
+            cookies_browser=cookies_browser or settings.default_cookies_browser,
+            resolution_limit=resolution_limit,
+        )
+    except Exception as exc:
+        video.downloaded = False
+        video.local_path = None
+        video.download_error = str(exc)
+        db.commit()
+        return 0, 1
+
+    video.local_path = result.local_path
+    video.downloaded = True
+    video.downloaded_at = datetime.now(UTC)
+    if result.upload_date is not None:
+        video.upload_date = result.upload_date.date()
+    video.download_error = None
+    author.last_downloaded_at = datetime.now(UTC)
+    db.commit()
+    return 1, 0

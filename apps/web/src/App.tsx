@@ -1,7 +1,9 @@
-import { useState } from "react";
-import { Route, Routes } from "react-router-dom";
+import { FormEvent, useState } from "react";
+import { Route, Routes, useNavigate } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Sidebar } from "./components/layout/sidebar";
 import { Header } from "./components/layout/header";
+import { intakeYouTubeUrl } from "./api/client";
 import { useAppHealth } from "./features/health/use-app-health";
 import { PlaylistsPage } from "./features/playlists/playlists-page";
 import { AuthorsPage } from "./features/authors/authors-page";
@@ -17,6 +19,34 @@ import { Button } from "./components/ui/button";
 
 function HomePage() {
   const { data, isLoading } = useAppHealth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [youtubeUrl, setYoutubeUrl] = useState("");
+  const intakeMutation = useMutation({
+    mutationFn: intakeYouTubeUrl,
+    onSuccess: async (result) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["playlists"] }),
+        queryClient.invalidateQueries({ queryKey: ["videos"] }),
+        queryClient.invalidateQueries({ queryKey: ["authors"] }),
+      ]);
+      setYoutubeUrl("");
+      if (result.kind === "playlist" && result.playlist) {
+        navigate(`/playlists/${result.playlist.id}`);
+        return;
+      }
+      navigate("/authors");
+    },
+  });
+
+  async function handleYouTubeSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await intakeMutation.mutateAsync({
+      url: youtubeUrl.trim(),
+      resolution_limit: 720,
+      cookies_browser: "round-robin",
+    });
+  }
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -24,6 +54,29 @@ function HomePage() {
         <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
         <p className="text-muted-foreground mt-2">Welcome back. Here's what's happening with your system.</p>
       </div>
+
+      <form
+        onSubmit={handleYouTubeSubmit}
+        className="p-4 rounded-2xl border border-border bg-card flex flex-col gap-3 md:flex-row md:items-center"
+      >
+        <input
+          type="url"
+          value={youtubeUrl}
+          onChange={(event) => setYoutubeUrl(event.target.value)}
+          placeholder="Paste a YouTube playlist or video URL"
+          className="flex-1 h-11 rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+          required
+        />
+        <Button type="submit" disabled={intakeMutation.isPending || !youtubeUrl.trim()}>
+          {intakeMutation.isPending ? "Working..." : "Next"}
+          <ArrowRight size={16} className="ml-2" />
+        </Button>
+      </form>
+      {intakeMutation.error && (
+        <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {intakeMutation.error.message}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="p-6 rounded-xl border border-border bg-card hover:shadow-md transition-shadow">

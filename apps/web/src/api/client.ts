@@ -85,6 +85,56 @@ export type DownloadNewResponse = {
   failed_videos: number;
 };
 
+export type Author = {
+  id: string;
+  source_url: string;
+  channel_id: string | null;
+  title: string;
+  folder_name: string;
+  folder_path: string;
+  active: boolean;
+  last_downloaded_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AuthorVideo = {
+  id: string;
+  author_id: string;
+  video_id: string;
+  title: string;
+  upload_date: string | null;
+  duration_seconds: number | null;
+  webpage_url: string;
+  thumbnail_url: string | null;
+  local_path: string | null;
+  downloaded: boolean;
+  download_error: string | null;
+  downloaded_at: string | null;
+  metadata_json: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AuthorListResponse = {
+  items: Author[];
+};
+
+export type YouTubeIntakeInput = {
+  url: string;
+  resolution_limit: number | null;
+  cookies_browser?: string | null;
+};
+
+export type YouTubeIntakeResponse = {
+  kind: "playlist" | "author";
+  playlist: Playlist | null;
+  author: Author | null;
+  video: AuthorVideo | null;
+  downloaded_videos: number;
+  failed_videos: number;
+};
+
 export type LibraryRescanResponse = {
   playlists_scanned: number;
   files_scanned: number;
@@ -136,6 +186,17 @@ export async function fetchPlaylists(): Promise<PlaylistListResponse> {
 
 export async function fetchCookieBrowsers(): Promise<CookieBrowserAvailabilityResponse> {
   return request<CookieBrowserAvailabilityResponse>("/playlists/cookie-browsers");
+}
+
+export async function fetchAuthors(): Promise<AuthorListResponse> {
+  return request<AuthorListResponse>("/authors");
+}
+
+export async function intakeYouTubeUrl(input: YouTubeIntakeInput): Promise<YouTubeIntakeResponse> {
+  return request<YouTubeIntakeResponse>("/intake/youtube-url", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 }
 
 export async function createPlaylist(input: CreatePlaylistInput): Promise<Playlist> {

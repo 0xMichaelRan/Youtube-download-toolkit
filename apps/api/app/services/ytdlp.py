@@ -34,6 +34,20 @@ class PlaylistSnapshot:
 
 
 @dataclass
+class VideoSnapshot:
+    video_id: str
+    title: str
+    webpage_url: str
+    channel_id: str | None
+    channel: str | None
+    channel_url: str | None
+    thumbnail_url: str | None
+    duration_seconds: int | None
+    upload_date: datetime | None
+    metadata_json: dict
+
+
+@dataclass
 class DownloadResult:
     local_path: str
     upload_date: datetime | None
@@ -229,6 +243,46 @@ def fetch_flat_playlist(url: str) -> PlaylistSnapshot:
         playlist_id=payload.get("id"),
         title=payload.get("title") or "Untitled playlist",
         entries=entries,
+    )
+
+
+def fetch_video_metadata(url: str) -> VideoSnapshot:
+    cmd = [
+        "yt-dlp",
+        "--no-playlist",
+        "--skip-download",
+        "--extractor-args",
+        "youtube:lang=zh-CN",
+        "-J",
+        url,
+    ]
+    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    payload = _load_json_payload(result, "yt-dlp failed to fetch video metadata")
+    if payload is None:
+        raise YtDlpError(result.stderr.strip() or "yt-dlp did not return video metadata")
+
+    video_id = payload.get("id")
+    title = payload.get("title")
+    if not video_id or not title:
+        raise YtDlpError("yt-dlp did not return a video id and title")
+
+    webpage_url = payload.get("webpage_url") or payload.get("original_url") or url
+    thumbnails = payload.get("thumbnails") or []
+    thumbnail_url = payload.get("thumbnail")
+    if not thumbnail_url and thumbnails:
+        thumbnail_url = thumbnails[-1].get("url")
+
+    return VideoSnapshot(
+        video_id=video_id,
+        title=title,
+        webpage_url=webpage_url,
+        channel_id=payload.get("channel_id") or payload.get("uploader_id"),
+        channel=payload.get("channel") or payload.get("uploader"),
+        channel_url=payload.get("channel_url") or payload.get("uploader_url"),
+        thumbnail_url=thumbnail_url,
+        duration_seconds=payload.get("duration"),
+        upload_date=_parse_upload_date(payload.get("upload_date")),
+        metadata_json=payload,
     )
 
 
