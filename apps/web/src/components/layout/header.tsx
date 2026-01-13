@@ -1,21 +1,11 @@
 import { Search, Bell, HelpCircle, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "../ui/button";
 
-export function Header({ 
-  onToggleSidebar, 
-  isSidebarCollapsed 
-}: { 
-  onToggleSidebar: () => void;
-  isSidebarCollapsed: boolean;
-}) {
+export function Header() {
   return (
     <header className="h-16 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-10">
       <div className="h-full px-6 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={onToggleSidebar} className="text-muted-foreground">
-            {isSidebarCollapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
-          </Button>
-          
           <div className="relative w-96 hidden md:block">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
             <input 

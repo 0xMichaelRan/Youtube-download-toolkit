@@ -5,9 +5,12 @@ import {
   Users, 
   Download, 
   Settings,
-  Play
+  Play,
+  PanelLeftClose,
+  PanelLeftOpen
 } from "lucide-react";
 import { cn } from "../../utils/ui";
+import { Button } from "../ui/button";
 
 const navItems = [
   {
@@ -37,7 +40,7 @@ const navItems = [
   },
 ];
 
-export function Sidebar({ isCollapsed }: { isCollapsed: boolean }) {
+export function Sidebar({ isCollapsed, onToggle }: { isCollapsed: boolean; onToggle: () => void }) {
   return (
     <aside className={cn(
       "border-r border-border bg-card flex flex-col h-screen sticky top-0 transition-all duration-300 z-20",
@@ -50,7 +53,7 @@ export function Sidebar({ isCollapsed }: { isCollapsed: boolean }) {
         <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shrink-0">
           <Play size={20} fill="currentColor" />
         </div>
-        {!isCollapsed && <span className="font-bold text-xl tracking-tight">yt-down</span>}
+        {!isCollapsed && <span className="font-bold text-xl tracking-tight text-foreground">yt-down</span>}
       </div>
       
       <nav className="flex-1 px-4 space-y-1 mt-4">
@@ -81,18 +84,29 @@ export function Sidebar({ isCollapsed }: { isCollapsed: boolean }) {
         isCollapsed && "px-2"
       )}>
         <div className={cn(
-          "flex items-center gap-3 px-3 py-2",
-          isCollapsed && "justify-center px-0"
+          "flex items-center justify-between px-3 py-2",
+          isCollapsed && "flex-col gap-4 px-0"
         )}>
-          <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs font-semibold shrink-0">
-            YS
-          </div>
-          {!isCollapsed && (
-            <div className="flex flex-col overflow-hidden">
-              <span className="text-sm font-medium truncate">User</span>
-              <span className="text-xs text-muted-foreground truncate">Admin</span>
+          <div className="flex items-center gap-3 overflow-hidden">
+            <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs font-semibold shrink-0">
+              YS
             </div>
-          )}
+            {!isCollapsed && (
+              <div className="flex flex-col overflow-hidden">
+                <span className="text-sm font-medium truncate">User</span>
+                <span className="text-xs text-muted-foreground truncate">Admin</span>
+              </div>
+            )}
+          </div>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={onToggle} 
+            className="text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
+            title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          >
+            {isCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </Button>
         </div>
       </div>
     </aside>
