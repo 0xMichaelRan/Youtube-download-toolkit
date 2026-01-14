@@ -5,6 +5,7 @@ import { Sidebar } from "./components/layout/sidebar";
 import { Header } from "./components/layout/header";
 import { intakeYouTubeUrl } from "./api/client";
 import { useAppHealth } from "./features/health/use-app-health";
+import { useCookieBrowsers } from "./features/playlists/use-playlists";
 import { PlaylistsPage } from "./features/playlists/playlists-page";
 import { AuthorsPage } from "./features/authors/authors-page";
 import { 
@@ -19,9 +20,11 @@ import { Button } from "./components/ui/button";
 
 function HomePage() {
   const { data, isLoading } = useAppHealth();
+  const cookieBrowsers = useCookieBrowsers();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [cookiesBrowser, setCookiesBrowser] = useState("round-robin");
   const intakeMutation = useMutation({
     mutationFn: intakeYouTubeUrl,
     onSuccess: async (result) => {
@@ -44,7 +47,7 @@ function HomePage() {
     await intakeMutation.mutateAsync({
       url: youtubeUrl.trim(),
       resolution_limit: 720,
-      cookies_browser: "round-robin",
+      cookies_browser: cookiesBrowser,
     });
   }
 
@@ -67,6 +70,18 @@ function HomePage() {
           className="flex-1 h-11 rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
           required
         />
+        <select
+          value={cookiesBrowser}
+          onChange={(event) => setCookiesBrowser(event.target.value)}
+          className="h-11 rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+          aria-label="Browser cookies"
+        >
+          {(cookieBrowsers.data?.options ?? []).map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
         <Button type="submit" disabled={intakeMutation.isPending || !youtubeUrl.trim()}>
           {intakeMutation.isPending ? "Working..." : "Next"}
           <ArrowRight size={16} className="ml-2" />

@@ -134,7 +134,9 @@ def apply_title_folder_name(db: Session, playlist: Playlist, title: str) -> None
     playlist.folder_path = target_folder_path
 
 
-def sync_playlist(db: Session, playlist_id: UUID) -> SyncPlaylistResult:
+def sync_playlist(
+    db: Session, playlist_id: UUID, cookies_browser: str | None = None
+) -> SyncPlaylistResult:
     playlist = db.get(Playlist, playlist_id)
     if playlist is None:
         raise ValueError("Playlist not found")
@@ -153,7 +155,7 @@ def sync_playlist(db: Session, playlist_id: UUID) -> SyncPlaylistResult:
         )
 
         activity_registry.update(operation="sync", message="Fetching playlist metadata")
-        snapshot = fetch_flat_playlist(playlist.source_url)
+        snapshot = fetch_flat_playlist(playlist.source_url, cookies_browser=cookies_browser)
         activity_registry.update(
             operation="sync",
             playlist_title=snapshot.title,

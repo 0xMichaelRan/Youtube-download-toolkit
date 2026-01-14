@@ -55,7 +55,7 @@ def intake_youtube_url(
         if _is_playlist_url(url):
             playlist = db.scalar(select(Playlist).where(Playlist.source_url == url))
             if playlist is None:
-                snapshot = fetch_flat_playlist(url)
+                snapshot = fetch_flat_playlist(url, cookies_browser=payload.cookies_browser)
                 folder_name, folder_path, use_title_as_folder = prepare_new_playlist_folder(
                     db,
                     title=snapshot.title,
@@ -75,13 +75,13 @@ def intake_youtube_url(
                 db.add(playlist)
                 db.commit()
                 db.refresh(playlist)
-            result = sync_playlist(db, playlist.id)
+            result = sync_playlist(db, playlist.id, cookies_browser=payload.cookies_browser)
             return YouTubeIntakeResponse(
                 kind="playlist",
                 playlist=PlaylistRead.model_validate(result.playlist),
             )
 
-        snapshot = fetch_video_metadata(url)
+        snapshot = fetch_video_metadata(url, cookies_browser=payload.cookies_browser)
         author = upsert_author_for_video(db, snapshot)
         video = upsert_author_video(db, author, snapshot)
         db.commit()

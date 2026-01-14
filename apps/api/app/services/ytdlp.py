@@ -116,6 +116,45 @@ def list_available_cookie_browsers() -> BrowserAvailability:
     )
 
 
+def _round_robin_cookie_browsers() -> list[str]:
+    return [
+        option.value
+        for option in list_available_cookie_browsers().options
+        if option.value != ROUND_ROBIN_COOKIES_BROWSER
+    ]
+
+
+def _metadata_cookie_browsers(cookies_browser: str | None) -> list[str | None]:
+    normalized = normalize_cookies_browser(cookies_browser)
+    if normalized == ROUND_ROBIN_COOKIES_BROWSER:
+        return [*_round_robin_cookie_browsers(), None]
+    if normalized:
+        return [normalized, None]
+    return [None]
+
+
+def _run_json_metadata_command(
+    base_cmd: list[str], cookies_browser: str | None, error_message: str
+) -> tuple[dict | None, subprocess.CompletedProcess[str]]:
+    last_result: subprocess.CompletedProcess[str] | None = None
+    last_error: YtDlpError | None = None
+    for browser in _metadata_cookie_browsers(cookies_browser):
+        cmd = base_cmd
+        if browser:
+            cmd = base_cmd[:1] + ["--cookies-from-browser", browser] + base_cmd[1:]
+        result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        last_result = result
+        try:
+            return _load_json_payload(result, error_message), result
+        except YtDlpError as exc:
+            last_error = exc
+            continue
+
+    if last_error is not None:
+        raise last_error
+    raise YtDlpError(error_message)
+
+
 def _run_yt_dlp_command(
     cmd: list[str],
     progress_callback: Callable[[str], None] | None = None,
@@ -196,7 +235,7 @@ def _load_json_payload(
     return payload
 
 
-def fetch_flat_playlist(url: str) -> PlaylistSnapshot:
+def fetch_flat_playlist(url: str, cookies_browser: str | None = None) -> PlaylistSnapshot:
     cmd = [
         "yt-dlp",
         "--flat-playlist",
@@ -204,13 +243,12 @@ def fetch_flat_playlist(url: str) -> PlaylistSnapshot:
         "--no-abort-on-error",
         "--compat-options",
         "no-youtube-unavailable-videos",
-        "--extractor-args",
-        "youtube:lang=zh-CN",
         "-J",
         url,
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
-    payload = _load_json_payload(result, "yt-dlp failed to fetch playlist metadata")
+    payload, result = _run_json_metadata_command(
+        cmd, cookies_browser, "yt-dlp failed to fetch playlist metadata"
+    )
     if payload is None:
         raise YtDlpError(
             result.stderr.strip() or "yt-dlp did not return playlist metadata"
@@ -246,18 +284,17 @@ def fetch_flat_playlist(url: str) -> PlaylistSnapshot:
     )
 
 
-def fetch_video_metadata(url: str) -> VideoSnapshot:
+def fetch_video_metadata(url: str, cookies_browser: str | None = None) -> VideoSnapshot:
     cmd = [
         "yt-dlp",
         "--no-playlist",
         "--skip-download",
-        "--extractor-args",
-        "youtube:lang=zh-CN",
         "-J",
         url,
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
-    payload = _load_json_payload(result, "yt-dlp failed to fetch video metadata")
+    payload, result = _run_json_metadata_command(
+        cmd, cookies_browser, "yt-dlp failed to fetch video metadata"
+    )
     if payload is None:
         raise YtDlpError(result.stderr.strip() or "yt-dlp did not return video metadata")
 
@@ -295,6 +332,37 @@ def download_video(
     retry_without_cookies: bool = True,
 ) -> DownloadResult:
     cookies_browser = normalize_cookies_browser(cookies_browser)
+    if cookies_browser == ROUND_ROBIN_COOKIES_BROWSER:
+        last_error: YtDlpError | None = None
+        for browser in _round_robin_cookie_browsers():
+            try:
+                return download_video(
+                    url=url,
+                    output_template=output_template,
+                    cookies_browser=browser,
+                    resolution_limit=resolution_limit,
+                    progress_callback=progress_callback,
+                    retry_without_cookies=False,
+                )
+            except YtDlpError as exc:
+                last_error = exc
+                continue
+
+        try:
+            return download_video(
+                url=url,
+                output_template=output_template,
+                cookies_browser=None,
+                resolution_limit=resolution_limit,
+                progress_callback=progress_callback,
+            )
+        except YtDlpError as exc:
+            if last_error is not None:
+                raise YtDlpError(
+                    f"{last_error} | no-cookies fallback failed: {exc}"
+                ) from exc
+            raise
+
     base_cmd = [
         "yt-dlp",
         "--print",
