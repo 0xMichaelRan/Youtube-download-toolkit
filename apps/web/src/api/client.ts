@@ -120,10 +120,29 @@ export type AuthorListResponse = {
   items: Author[];
 };
 
+export type AuthorVideoListResponse = {
+  items: AuthorVideo[];
+};
+
 export type YouTubeIntakeInput = {
   url: string;
   resolution_limit: number | null;
   cookies_browser?: string | null;
+  mode?: "video" | "playlist" | null;
+};
+
+export type YouTubeStageResponse = {
+  kind: "video" | "playlist";
+  url: string;
+  video_title: string | null;
+  video_id: string | null;
+  playlist_title: string | null;
+  playlist_id: string | null;
+  author_name: string | null;
+  author_id: string | null;
+  thumbnail_url: string | null;
+  duration_seconds: number | null;
+  can_track_playlist: boolean;
 };
 
 export type YouTubeIntakeResponse = {
@@ -190,6 +209,17 @@ export async function fetchCookieBrowsers(): Promise<CookieBrowserAvailabilityRe
 
 export async function fetchAuthors(): Promise<AuthorListResponse> {
   return request<AuthorListResponse>("/authors");
+}
+
+export async function fetchAuthorVideos(authorId: string): Promise<AuthorVideoListResponse> {
+  return request<AuthorVideoListResponse>(`/authors/${authorId}/videos`);
+}
+
+export async function stageYouTubeUrl(input: YouTubeIntakeInput): Promise<YouTubeStageResponse> {
+  return request<YouTubeStageResponse>("/intake/youtube-url/stage", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 }
 
 export async function intakeYouTubeUrl(input: YouTubeIntakeInput): Promise<YouTubeIntakeResponse> {

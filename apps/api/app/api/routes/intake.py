@@ -25,6 +25,7 @@ class YouTubeIntakeRequest(BaseModel):
     url: str = Field(min_length=1)
     resolution_limit: int | None = Field(default=720, ge=1)
     cookies_browser: str | None = None
+    mode: str | None = None
 
 
 class YouTubeIntakeResponse(BaseModel):
@@ -36,8 +37,73 @@ class YouTubeIntakeResponse(BaseModel):
     failed_videos: int = 0
 
 
+class YouTubeStageResponse(BaseModel):
+    kind: str
+    url: str
+    video_title: str | None = None
+    video_id: str | None = None
+    playlist_title: str | None = None
+    playlist_id: str | None = None
+    author_name: str | None = None
+    author_id: str | None = None
+    thumbnail_url: str | None = None
+    duration_seconds: int | None = None
+    can_track_playlist: bool = False
+
+
 def _is_playlist_url(url: str) -> bool:
     return "list=" in url or "/playlist" in url
+
+
+def _is_playlist_mode(payload: YouTubeIntakeRequest) -> bool:
+    return payload.mode == "playlist" or (
+        payload.mode is None and _is_playlist_url(payload.url.strip())
+    )
+
+
+@router.post("/youtube-url/stage", response_model=YouTubeStageResponse)
+def stage_youtube_url(payload: YouTubeIntakeRequest) -> YouTubeStageResponse:
+    url = payload.url.strip()
+    if not url:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="YouTube URL is required",
+        )
+
+    try:
+        snapshot = fetch_video_metadata(url, cookies_browser=payload.cookies_browser)
+        return YouTubeStageResponse(
+            kind="video",
+            url=url,
+            video_title=snapshot.title,
+            video_id=snapshot.video_id,
+            playlist_title=snapshot.playlist_title,
+            playlist_id=snapshot.playlist_id,
+            author_name=snapshot.channel,
+            author_id=snapshot.channel_id,
+            thumbnail_url=snapshot.thumbnail_url,
+            duration_seconds=snapshot.duration_seconds,
+            can_track_playlist=bool(snapshot.playlist_id),
+        )
+    except YtDlpError as exc:
+        if not _is_playlist_url(url):
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
+            ) from exc
+
+    try:
+        playlist_snapshot = fetch_flat_playlist(url, cookies_browser=payload.cookies_browser)
+        return YouTubeStageResponse(
+            kind="playlist",
+            url=url,
+            playlist_title=playlist_snapshot.title,
+            playlist_id=playlist_snapshot.playlist_id,
+            can_track_playlist=True,
+        )
+    except YtDlpError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
+        ) from exc
 
 
 @router.post("/youtube-url", response_model=YouTubeIntakeResponse)
@@ -52,7 +118,7 @@ def intake_youtube_url(
         )
 
     try:
-        if _is_playlist_url(url):
+        if _is_playlist_mode(payload):
             playlist = db.scalar(select(Playlist).where(Playlist.source_url == url))
             if playlist is None:
                 snapshot = fetch_flat_playlist(url, cookies_browser=payload.cookies_browser)

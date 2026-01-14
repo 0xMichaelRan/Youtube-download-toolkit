@@ -1,13 +1,14 @@
 import { FormEvent, useState } from "react";
 import { Route, Routes, useNavigate } from "react-router-dom";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Sidebar } from "./components/layout/sidebar";
 import { Header } from "./components/layout/header";
-import { intakeYouTubeUrl } from "./api/client";
+import { stageYouTubeUrl } from "./api/client";
 import { useAppHealth } from "./features/health/use-app-health";
 import { useCookieBrowsers } from "./features/playlists/use-playlists";
 import { PlaylistsPage } from "./features/playlists/playlists-page";
 import { AuthorsPage } from "./features/authors/authors-page";
+import { YouTubeStagingPage } from "./features/intake/youtube-staging-page";
 import { 
   Activity, 
   Server, 
@@ -22,29 +23,19 @@ function HomePage() {
   const { data, isLoading } = useAppHealth();
   const cookieBrowsers = useCookieBrowsers();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [cookiesBrowser, setCookiesBrowser] = useState("round-robin");
-  const intakeMutation = useMutation({
-    mutationFn: intakeYouTubeUrl,
-    onSuccess: async (result) => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["playlists"] }),
-        queryClient.invalidateQueries({ queryKey: ["videos"] }),
-        queryClient.invalidateQueries({ queryKey: ["authors"] }),
-      ]);
+  const stageMutation = useMutation({
+    mutationFn: stageYouTubeUrl,
+    onSuccess: (stage, input) => {
       setYoutubeUrl("");
-      if (result.kind === "playlist" && result.playlist) {
-        navigate(`/playlists/${result.playlist.id}`);
-        return;
-      }
-      navigate("/authors");
+      navigate("/intake/youtube", { state: { stage, input } });
     },
   });
 
   async function handleYouTubeSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    await intakeMutation.mutateAsync({
+    await stageMutation.mutateAsync({
       url: youtubeUrl.trim(),
       resolution_limit: 720,
       cookies_browser: cookiesBrowser,
@@ -82,14 +73,14 @@ function HomePage() {
             </option>
           ))}
         </select>
-        <Button type="submit" disabled={intakeMutation.isPending || !youtubeUrl.trim()}>
-          {intakeMutation.isPending ? "Working..." : "Next"}
+        <Button type="submit" disabled={stageMutation.isPending || !youtubeUrl.trim()}>
+          {stageMutation.isPending ? "Analyzing..." : "Next"}
           <ArrowRight size={16} className="ml-2" />
         </Button>
       </form>
-      {intakeMutation.error && (
+      {stageMutation.error && (
         <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {intakeMutation.error.message}
+          {stageMutation.error.message}
         </div>
       )}
 
@@ -216,6 +207,7 @@ export function App() {
               <Route path="/playlists" element={<PlaylistsPage />} />
               <Route path="/playlists/:playlistId" element={<PlaylistsPage />} />
               <Route path="/authors" element={<AuthorsPage />} />
+              <Route path="/intake/youtube" element={<YouTubeStagingPage />} />
               <Route 
                 path="/queue" 
                 element={<PlaceholderPage title="Download Queue" description="Monitor and manage active download tasks." />} 

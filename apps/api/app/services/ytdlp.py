@@ -41,6 +41,8 @@ class VideoSnapshot:
     channel_id: str | None
     channel: str | None
     channel_url: str | None
+    playlist_id: str | None
+    playlist_title: str | None
     thumbnail_url: str | None
     duration_seconds: int | None
     upload_date: datetime | None
@@ -235,6 +237,14 @@ def _load_json_payload(
     return payload
 
 
+def _first_text_value(payload: dict, keys: tuple[str, ...]) -> str | None:
+    for key in keys:
+        value = payload.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
 def fetch_flat_playlist(url: str, cookies_browser: str | None = None) -> PlaylistSnapshot:
     cmd = [
         "yt-dlp",
@@ -309,13 +319,27 @@ def fetch_video_metadata(url: str, cookies_browser: str | None = None) -> VideoS
     if not thumbnail_url and thumbnails:
         thumbnail_url = thumbnails[-1].get("url")
 
+    channel = _first_text_value(
+        payload,
+        (
+            "channel",
+            "uploader",
+            "creator",
+            "artist",
+            "uploader_id",
+            "channel_id",
+        ),
+    )
+    playlist_title = _first_text_value(payload, ("playlist", "playlist_title"))
     return VideoSnapshot(
         video_id=video_id,
         title=title,
         webpage_url=webpage_url,
         channel_id=payload.get("channel_id") or payload.get("uploader_id"),
-        channel=payload.get("channel") or payload.get("uploader"),
+        channel=channel,
         channel_url=payload.get("channel_url") or payload.get("uploader_url"),
+        playlist_id=payload.get("playlist_id"),
+        playlist_title=playlist_title,
         thumbnail_url=thumbnail_url,
         duration_seconds=payload.get("duration"),
         upload_date=_parse_upload_date(payload.get("upload_date")),

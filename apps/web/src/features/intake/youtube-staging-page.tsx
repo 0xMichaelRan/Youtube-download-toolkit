@@ -1,0 +1,153 @@
+import { useMemo } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Download, ListPlus, UserPlus, Video } from "lucide-react";
+import { intakeYouTubeUrl, type YouTubeIntakeInput, type YouTubeStageResponse } from "../../api/client";
+import { Button } from "../../components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+
+type StagingState = {
+  stage: YouTubeStageResponse;
+  input: YouTubeIntakeInput;
+};
+
+function formatDuration(seconds: number | null): string | null {
+  if (!seconds) return null;
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+}
+
+export function YouTubeStagingPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const state = location.state as StagingState | null;
+  const duration = useMemo(() => formatDuration(state?.stage.duration_seconds ?? null), [state]);
+  const intakeMutation = useMutation({
+    mutationFn: intakeYouTubeUrl,
+    onSuccess: async (result) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["playlists"] }),
+        queryClient.invalidateQueries({ queryKey: ["videos"] }),
+        queryClient.invalidateQueries({ queryKey: ["authors"] }),
+      ]);
+      if (result.kind === "playlist" && result.playlist) {
+        navigate(`/playlists/${result.playlist.id}`);
+        return;
+      }
+      navigate("/authors");
+    },
+  });
+
+  if (!state) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <Button variant="ghost" onClick={() => navigate("/")}>
+          <ArrowLeft size={16} className="mr-2" />
+          Back to Dashboard
+        </Button>
+        <Card>
+          <CardHeader>
+            <CardTitle>No staged YouTube URL</CardTitle>
+            <CardDescription>Paste a YouTube URL on the Dashboard first.</CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+
+  const { stage, input } = state;
+  const title = stage.video_title ?? stage.playlist_title ?? "Untitled YouTube item";
+  const secondaryLabel = stage.playlist_title ? "Playlist" : "Author";
+  const secondaryValue = stage.playlist_title ?? stage.author_name ?? stage.author_id ?? "Unknown";
+
+  async function submitMode(mode: "video" | "playlist") {
+    await intakeMutation.mutateAsync({ ...input, mode });
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 animate-in fade-in duration-500">
+      <Button variant="ghost" onClick={() => navigate("/")}>
+        <ArrowLeft size={16} className="mr-2" />
+        Back to Dashboard
+      </Button>
+
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Review YouTube URL</h1>
+        <p className="mt-2 text-muted-foreground">Confirm what you want to do next. Nothing has been downloaded yet.</p>
+      </div>
+
+      <Card className="overflow-hidden">
+        <div className="grid gap-0 lg:grid-cols-[360px_1fr]">
+          <div className="bg-muted/40">
+            {stage.thumbnail_url ? (
+              <img src={stage.thumbnail_url} alt={title} className="h-full min-h-64 w-full object-cover" />
+            ) : (
+              <div className="flex h-64 items-center justify-center text-muted-foreground">
+                <Video size={64} />
+              </div>
+            )}
+          </div>
+          <div>
+            <CardHeader>
+              <CardTitle className="text-2xl">{title}</CardTitle>
+              <CardDescription className="break-all">{stage.url}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-lg border bg-background p-4">
+                  <div className="text-xs font-semibold uppercase text-muted-foreground">Video Title</div>
+                  <div className="mt-1 font-medium">{stage.video_title ?? "Not detected"}</div>
+                </div>
+                <div className="rounded-lg border bg-background p-4">
+                  <div className="text-xs font-semibold uppercase text-muted-foreground">{secondaryLabel}</div>
+                  <div className="mt-1 font-medium">{secondaryValue}</div>
+                </div>
+                <div className="rounded-lg border bg-background p-4">
+                  <div className="text-xs font-semibold uppercase text-muted-foreground">Type</div>
+                  <div className="mt-1 font-medium capitalize">{stage.kind}</div>
+                </div>
+                <div className="rounded-lg border bg-background p-4">
+                  <div className="text-xs font-semibold uppercase text-muted-foreground">Duration</div>
+                  <div className="mt-1 font-medium">{duration ?? "Not available"}</div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
+                <h2 className="font-semibold">What do you want to do next?</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Choose one action. Downloading or tracking starts only after this confirmation.</p>
+                <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                  {stage.video_title && (
+                    <Button onClick={() => submitMode("video")} disabled={intakeMutation.isPending}>
+                      <Download size={16} className="mr-2" />
+                      Download this video
+                    </Button>
+                  )}
+                  {stage.can_track_playlist && (
+                    <Button variant="secondary" onClick={() => submitMode("playlist")} disabled={intakeMutation.isPending}>
+                      <ListPlus size={16} className="mr-2" />
+                      Track playlist
+                    </Button>
+                  )}
+                  {stage.kind === "video" && (
+                    <Button variant="outline" onClick={() => navigate("/authors")} disabled={intakeMutation.isPending}>
+                      <UserPlus size={16} className="mr-2" />
+                      View authors
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {intakeMutation.error && (
+                <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                  {intakeMutation.error.message}
+                </div>
+              )}
+            </CardContent>
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
