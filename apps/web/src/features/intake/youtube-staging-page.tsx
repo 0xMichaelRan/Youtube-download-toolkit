@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, ListPlus, UserPlus, Video } from "lucide-react";
+import { ArrowLeft, Download, ListPlus, User, Video } from "lucide-react";
 import { intakeYouTubeUrl, type YouTubeIntakeInput, type YouTubeStageResponse } from "../../api/client";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
@@ -59,8 +59,8 @@ export function YouTubeStagingPage() {
 
   const { stage, input } = state;
   const title = stage.video_title ?? stage.playlist_title ?? "Untitled YouTube item";
-  const secondaryLabel = stage.playlist_title ? "Playlist" : "Author";
-  const secondaryValue = stage.playlist_title ?? stage.author_name ?? stage.author_id ?? "Unknown";
+  const authorName = stage.author_name ?? stage.author_id ?? "Unknown";
+  const playlistName = stage.playlist_title ?? stage.playlist_id ?? null;
 
   async function submitMode(mode: "video" | "playlist") {
     await intakeMutation.mutateAsync({ ...input, mode });
@@ -101,18 +101,24 @@ export function YouTubeStagingPage() {
                   <div className="mt-1 font-medium">{stage.video_title ?? "Not detected"}</div>
                 </div>
                 <div className="rounded-lg border bg-background p-4">
-                  <div className="text-xs font-semibold uppercase text-muted-foreground">{secondaryLabel}</div>
-                  <div className="mt-1 font-medium">{secondaryValue}</div>
+                  <div className="text-xs font-semibold uppercase text-muted-foreground">Author</div>
+                  <div className="mt-1 font-medium">{authorName}</div>
                 </div>
                 <div className="rounded-lg border bg-background p-4">
-                  <div className="text-xs font-semibold uppercase text-muted-foreground">Type</div>
-                  <div className="mt-1 font-medium capitalize">{stage.kind}</div>
+                  <div className="text-xs font-semibold uppercase text-muted-foreground">Playlist</div>
+                  <div className="mt-1 font-medium">{playlistName ?? "No playlist detected"}</div>
                 </div>
                 <div className="rounded-lg border bg-background p-4">
                   <div className="text-xs font-semibold uppercase text-muted-foreground">Duration</div>
                   <div className="mt-1 font-medium">{duration ?? "Not available"}</div>
                 </div>
               </div>
+
+              {stage.video_title && playlistName && (
+                <div className="rounded-lg border border-blue-500/20 bg-blue-500/10 p-4 text-sm text-blue-500">
+                  This URL points to a video inside a playlist. Choose whether to download only this video or track the full playlist before going to Playlists.
+                </div>
+              )}
 
               <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
                 <h2 className="font-semibold">What do you want to do next?</h2>
@@ -132,7 +138,7 @@ export function YouTubeStagingPage() {
                   )}
                   {stage.kind === "video" && (
                     <Button variant="outline" onClick={() => navigate("/authors")} disabled={intakeMutation.isPending}>
-                      <UserPlus size={16} className="mr-2" />
+                      <User size={16} className="mr-2" />
                       View authors
                     </Button>
                   )}

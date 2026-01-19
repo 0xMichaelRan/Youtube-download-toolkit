@@ -72,18 +72,29 @@ def stage_youtube_url(payload: YouTubeIntakeRequest) -> YouTubeStageResponse:
 
     try:
         snapshot = fetch_video_metadata(url, cookies_browser=payload.cookies_browser)
+        playlist_title = snapshot.playlist_title
+        playlist_id = snapshot.playlist_id
+        if _is_playlist_url(url) and not playlist_title:
+            try:
+                playlist_snapshot = fetch_flat_playlist(
+                    url, cookies_browser=payload.cookies_browser
+                )
+                playlist_title = playlist_snapshot.title
+                playlist_id = playlist_id or playlist_snapshot.playlist_id
+            except YtDlpError:
+                pass
         return YouTubeStageResponse(
             kind="video",
             url=url,
             video_title=snapshot.title,
             video_id=snapshot.video_id,
-            playlist_title=snapshot.playlist_title,
-            playlist_id=snapshot.playlist_id,
+            playlist_title=playlist_title,
+            playlist_id=playlist_id,
             author_name=snapshot.channel,
             author_id=snapshot.channel_id,
             thumbnail_url=snapshot.thumbnail_url,
             duration_seconds=snapshot.duration_seconds,
-            can_track_playlist=bool(snapshot.playlist_id),
+            can_track_playlist=bool(playlist_id or _is_playlist_url(url)),
         )
     except YtDlpError as exc:
         if not _is_playlist_url(url):
