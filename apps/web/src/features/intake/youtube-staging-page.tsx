@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Download, ListPlus, User, Video } from "lucide-react";
@@ -23,6 +23,7 @@ export function YouTubeStagingPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const state = location.state as StagingState | null;
+  const [resolutionLimit, setResolutionLimit] = useState("");
   const duration = useMemo(() => formatDuration(state?.stage.duration_seconds ?? null), [state]);
   const intakeMutation = useMutation({
     mutationFn: intakeYouTubeUrl,
@@ -63,7 +64,11 @@ export function YouTubeStagingPage() {
   const playlistName = stage.playlist_title ?? stage.playlist_id ?? null;
 
   async function submitMode(mode: "video" | "playlist") {
-    await intakeMutation.mutateAsync({ ...input, mode });
+    await intakeMutation.mutateAsync({
+      ...input,
+      mode,
+      resolution_limit: resolutionLimit ? Number(resolutionLimit) : null,
+    });
   }
 
   return (
@@ -123,6 +128,24 @@ export function YouTubeStagingPage() {
               <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
                 <h2 className="font-semibold">What do you want to do next?</h2>
                 <p className="mt-1 text-sm text-muted-foreground">Choose one action. Downloading or tracking starts only after this confirmation.</p>
+                <div className="mt-4 max-w-xs space-y-2">
+                  <label className="text-sm font-medium" htmlFor="staging-resolution-limit">
+                    Resolution Limit
+                  </label>
+                  <select
+                    id="staging-resolution-limit"
+                    value={resolutionLimit}
+                    onChange={(event) => setResolutionLimit(event.target.value)}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none transition-all focus:ring-1 focus:ring-ring"
+                  >
+                    <option value="">Best available</option>
+                    <option value="2160">2160p</option>
+                    <option value="1440">1440p</option>
+                    <option value="1080">1080p</option>
+                    <option value="720">720p</option>
+                    <option value="480">480p</option>
+                  </select>
+                </div>
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row">
                   {stage.video_title && (
                     <Button onClick={() => submitMode("video")} disabled={intakeMutation.isPending}>

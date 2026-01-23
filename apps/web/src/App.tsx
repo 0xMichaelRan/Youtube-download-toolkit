@@ -24,7 +24,8 @@ function HomePage() {
   const cookieBrowsers = useCookieBrowsers();
   const navigate = useNavigate();
   const [youtubeUrl, setYoutubeUrl] = useState("");
-  const [cookiesBrowser, setCookiesBrowser] = useState("round-robin");
+  const [cookiesBrowser, setCookiesBrowser] = useState("firefox");
+  const browserOptions = (cookieBrowsers.data?.options ?? []).filter((option) => option.value !== "round-robin");
   const stageMutation = useMutation({
     mutationFn: stageYouTubeUrl,
     onSuccess: (stage, input) => {
@@ -37,7 +38,7 @@ function HomePage() {
     event.preventDefault();
     await stageMutation.mutateAsync({
       url: youtubeUrl.trim(),
-      resolution_limit: 720,
+      resolution_limit: null,
       cookies_browser: cookiesBrowser,
     });
   }
@@ -67,7 +68,7 @@ function HomePage() {
           className="h-11 rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
           aria-label="Browser cookies"
         >
-          {(cookieBrowsers.data?.options ?? []).map((option) => (
+          {browserOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
