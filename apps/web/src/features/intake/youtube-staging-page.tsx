@@ -23,7 +23,7 @@ export function YouTubeStagingPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const state = location.state as StagingState | null;
-  const [resolutionLimit, setResolutionLimit] = useState("");
+  const [resolutionLimit, setResolutionLimit] = useState("1080");
   const duration = useMemo(() => formatDuration(state?.stage.duration_seconds ?? null), [state]);
   const intakeMutation = useMutation({
     mutationFn: intakeYouTubeUrl,
