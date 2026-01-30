@@ -170,7 +170,8 @@ export function YouTubeStagingPage() {
 
               {intakeMutation.error && (
                 <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-                  {intakeMutation.error.message}
+                  <div>{intakeMutation.error.message}</div>
+                  <div className="mt-1 font-medium">Try another browser cookies source.</div>
                 </div>
               )}
             </CardContent>
