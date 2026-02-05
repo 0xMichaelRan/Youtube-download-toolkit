@@ -78,8 +78,11 @@ def download_author_video(
     video: AuthorVideo,
     resolution_limit: int | None = None,
     cookies_browser: str | None = None,
+    playlist_folder_name: str | None = None,
 ) -> tuple[int, int]:
     output_dir = Path(author.folder_path)
+    if playlist_folder_name:
+        output_dir = output_dir / playlist_folder_name
     output_dir.mkdir(parents=True, exist_ok=True)
     output_template = str(output_dir / "%(upload_date)s %(title)s.%(ext)s")
 

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, ListPlus, User, Video } from "lucide-react";
+import { ArrowLeft, Check, Download, Folder, FolderTree, ListPlus, User, Video } from "lucide-react";
 import { intakeYouTubeUrl, type YouTubeIntakeInput, type YouTubeStageResponse } from "../../api/client";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
@@ -24,6 +24,7 @@ export function YouTubeStagingPage() {
   const queryClient = useQueryClient();
   const state = location.state as StagingState | null;
   const [resolutionLimit, setResolutionLimit] = useState("1080");
+  const [videoDestination, setVideoDestination] = useState<"author" | "playlist">("author");
   const duration = useMemo(() => formatDuration(state?.stage.duration_seconds ?? null), [state]);
   const intakeMutation = useMutation({
     mutationFn: intakeYouTubeUrl,
@@ -67,6 +68,7 @@ export function YouTubeStagingPage() {
     await intakeMutation.mutateAsync({
       ...input,
       mode,
+      video_destination: mode === "video" ? videoDestination : null,
       resolution_limit: resolutionLimit ? Number(resolutionLimit) : null,
     });
   }
@@ -119,32 +121,67 @@ export function YouTubeStagingPage() {
                 </div>
               </div>
 
-              {stage.video_title && playlistName && (
-                <div className="rounded-lg border border-blue-500/20 bg-blue-500/10 p-4 text-sm text-blue-500">
-                  This URL points to a video inside a playlist. Choose whether to download only this video or track the full playlist before going to Playlists.
-                </div>
-              )}
-
               <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
                 <h2 className="font-semibold">What do you want to do next?</h2>
                 <p className="mt-1 text-sm text-muted-foreground">Choose one action. Downloading or tracking starts only after this confirmation.</p>
-                <div className="mt-4 max-w-xs space-y-2">
-                  <label className="text-sm font-medium" htmlFor="staging-resolution-limit">
-                    Resolution Limit
-                  </label>
-                  <select
-                    id="staging-resolution-limit"
-                    value={resolutionLimit}
-                    onChange={(event) => setResolutionLimit(event.target.value)}
-                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none transition-all focus:ring-1 focus:ring-ring"
-                  >
-                    <option value="">Best available</option>
-                    <option value="2160">2160p</option>
-                    <option value="1440">1440p</option>
-                    <option value="1080">1080p</option>
-                    <option value="720">720p</option>
-                    <option value="480">480p</option>
-                  </select>
+                <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium" htmlFor="staging-resolution-limit">
+                      Resolution Limit
+                    </label>
+                    <select
+                      id="staging-resolution-limit"
+                      value={resolutionLimit}
+                      onChange={(event) => setResolutionLimit(event.target.value)}
+                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none transition-all focus:ring-1 focus:ring-ring"
+                    >
+                      <option value="">Best available</option>
+                      <option value="2160">2160p</option>
+                      <option value="1440">1440p</option>
+                      <option value="1080">1080p</option>
+                      <option value="720">720p</option>
+                      <option value="480">480p</option>
+                    </select>
+                  </div>
+                  {stage.video_title && playlistName && (
+                    <div className="space-y-2">
+                      <div className="text-sm font-medium">Put this video into</div>
+                      <div className="grid gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setVideoDestination("author")}
+                          className={`flex items-center gap-3 rounded-lg border p-3 text-left transition-all ${
+                            videoDestination === "author"
+                              ? "border-primary bg-primary/10 text-primary shadow-sm"
+                              : "border-border bg-background hover:border-primary/40"
+                          }`}
+                        >
+                          <Folder size={18} className="shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm font-semibold">Author folder</div>
+                            <div className="truncate text-xs text-muted-foreground">{authorName}</div>
+                          </div>
+                          {videoDestination === "author" && <Check size={16} className="shrink-0" />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setVideoDestination("playlist")}
+                          className={`flex items-center gap-3 rounded-lg border p-3 text-left transition-all ${
+                            videoDestination === "playlist"
+                              ? "border-primary bg-primary/10 text-primary shadow-sm"
+                              : "border-border bg-background hover:border-primary/40"
+                          }`}
+                        >
+                          <FolderTree size={18} className="shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm font-semibold">Playlist folder</div>
+                            <div className="truncate text-xs text-muted-foreground">{`${authorName}/${playlistName}`}</div>
+                          </div>
+                          {videoDestination === "playlist" && <Check size={16} className="shrink-0" />}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row">
                   {stage.video_title && (

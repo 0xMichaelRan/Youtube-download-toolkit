@@ -15,7 +15,7 @@ from app.services.authors import (
     upsert_author_for_video,
     upsert_author_video,
 )
-from app.services.playlists import prepare_new_playlist_folder, sync_playlist
+from app.services.playlists import prepare_new_playlist_folder, slugify_folder_name, sync_playlist
 from app.services.ytdlp import YtDlpError, fetch_flat_playlist, fetch_video_metadata
 
 router = APIRouter()
@@ -26,6 +26,7 @@ class YouTubeIntakeRequest(BaseModel):
     resolution_limit: int | None = Field(default=720, ge=1)
     cookies_browser: str | None = None
     mode: str | None = None
+    video_destination: str | None = None
 
 
 class YouTubeIntakeResponse(BaseModel):
@@ -164,12 +165,16 @@ def intake_youtube_url(
         db.commit()
         db.refresh(author)
         db.refresh(video)
+        playlist_folder_name = None
+        if payload.video_destination == "playlist" and snapshot.playlist_title:
+            playlist_folder_name = slugify_folder_name(snapshot.playlist_title)
         downloaded, failed = download_author_video(
             db,
             author,
             video,
             resolution_limit=payload.resolution_limit,
             cookies_browser=payload.cookies_browser,
+            playlist_folder_name=playlist_folder_name,
         )
         db.refresh(author)
         db.refresh(video)
