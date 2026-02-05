@@ -133,9 +133,7 @@ def update_playlist(
         resolved_folder_name = slugify_folder_name(
             update_data.get("folder_name", playlist.folder_name) or playlist.folder_name
         )
-        resolved_folder_path = update_data.get("folder_path") or build_folder_path(
-            resolved_folder_name
-        )
+        resolved_folder_path = build_folder_path(resolved_folder_name)
         if folder_assignment_conflicts(
             db,
             resolved_folder_name,

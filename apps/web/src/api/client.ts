@@ -129,7 +129,6 @@ export type YouTubeIntakeInput = {
   resolution_limit: number | null;
   cookies_browser?: string | null;
   mode?: "video" | "playlist" | null;
-  video_destination?: "author" | "playlist" | null;
   format?: "mp4" | "mkv" | "webm" | null;
 };
 

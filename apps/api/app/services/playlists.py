@@ -15,6 +15,9 @@ from app.services.library import relink_playlist_videos
 from app.services.ytdlp import PlaylistSnapshot, YtDlpError, fetch_flat_playlist
 
 
+PLAYLISTS_ROOT_FOLDER = "Playlists"
+
+
 @dataclass
 class SyncPlaylistResult:
     playlist: Playlist
@@ -24,8 +27,8 @@ class SyncPlaylistResult:
     unmatched_local_files: list[str]
 
 
-def build_folder_path(folder_name: str) -> str:
-    return str(Path(settings.media_root).joinpath(folder_name))
+def build_folder_path(folder_name: str, root_folder: str = PLAYLISTS_ROOT_FOLDER) -> str:
+    return str(Path(settings.media_root).joinpath(root_folder, folder_name))
 
 
 def slugify_folder_name(value: str) -> str:
@@ -93,7 +96,7 @@ def prepare_new_playlist_folder(
         resolved_folder_name = slugify_folder_name(
             folder_name or Path(folder_path or "").name or "playlist"
         )
-        resolved_folder_path = folder_path or build_folder_path(resolved_folder_name)
+        resolved_folder_path = build_folder_path(resolved_folder_name)
         if folder_assignment_conflicts(db, resolved_folder_name, resolved_folder_path):
             raise ValueError(
                 "Folder name or path is already in use by another playlist"

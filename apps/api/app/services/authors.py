@@ -8,11 +8,49 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models import Author, AuthorVideo
-from app.services.playlists import build_folder_path, resolve_unique_folder_name
+from app.services.playlists import build_folder_path, slugify_folder_name
 from app.services.ytdlp import VideoSnapshot, download_video
 from app.services.activity import activity_registry
 
 logger = logging.getLogger(__name__)
+
+
+AUTHORS_ROOT_FOLDER = "Channels"
+
+
+def _build_author_folder_path(folder_name: str) -> str:
+    return build_folder_path(folder_name, root_folder=AUTHORS_ROOT_FOLDER)
+
+
+def _resolve_unique_author_folder_name(
+    db: Session,
+    preferred_name: str,
+    exclude_author_id: UUID | None = None,
+    current_path: str | None = None,
+) -> str:
+    base_name = slugify_folder_name(preferred_name)
+    suffix = 1
+
+    while True:
+        candidate = base_name if suffix == 1 else f"{base_name}-{suffix}"
+        candidate_path = _build_author_folder_path(candidate)
+
+        folder_name_query = select(Author).where(Author.folder_name == candidate)
+        folder_path_query = select(Author).where(Author.folder_path == candidate_path)
+        if exclude_author_id:
+            folder_name_query = folder_name_query.where(Author.id != exclude_author_id)
+            folder_path_query = folder_path_query.where(Author.id != exclude_author_id)
+
+        existing_author = db.scalar(folder_name_query)
+        path_conflict = db.scalar(folder_path_query)
+        filesystem_conflict = (
+            Path(candidate_path).exists() and candidate_path != current_path
+        )
+
+        if not existing_author and not path_conflict and not filesystem_conflict:
+            return candidate
+
+        suffix += 1
 
 
 def list_authors(db: Session) -> list[Author]:
@@ -35,13 +73,13 @@ def upsert_author_for_video(db: Session, snapshot: VideoSnapshot) -> Author:
 
     title = snapshot.channel or "YouTube Author"
     if author is None:
-        folder_name = resolve_unique_folder_name(db, title)
+        folder_name = _resolve_unique_author_folder_name(db, title)
         author = Author(
             source_url=source_url,
             channel_id=snapshot.channel_id,
             title=title,
             folder_name=folder_name,
-            folder_path=build_folder_path(folder_name),
+            folder_path=_build_author_folder_path(folder_name),
             active=True,
         )
         db.add(author)
@@ -50,6 +88,17 @@ def upsert_author_for_video(db: Session, snapshot: VideoSnapshot) -> Author:
         author.channel_id = snapshot.channel_id or author.channel_id
         author.title = title
         author.source_url = source_url
+        target_folder_path = _build_author_folder_path(author.folder_name)
+        if author.folder_path != target_folder_path:
+            old_path = Path(author.folder_path)
+            new_path = Path(target_folder_path)
+            if old_path.exists() and old_path != new_path:
+                try:
+                    new_path.parent.mkdir(parents=True, exist_ok=True)
+                    old_path.rename(new_path)
+                except OSError:
+                    pass
+            author.folder_path = target_folder_path
 
     return author
 
@@ -82,12 +131,9 @@ def download_author_video(
     video: AuthorVideo,
     resolution_limit: int | None = None,
     cookies_browser: str | None = None,
-    playlist_folder_name: str | None = None,
     output_format: str = "mp4",
 ) -> tuple[int, int]:
     output_dir = Path(author.folder_path)
-    if playlist_folder_name:
-        output_dir = output_dir / playlist_folder_name
     output_dir.mkdir(parents=True, exist_ok=True)
     output_template = str(output_dir / "%(upload_date)s %(title)s.%(ext)s")
     resolved_cookies_browser = cookies_browser or settings.default_cookies_browser
