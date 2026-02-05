@@ -352,6 +352,7 @@ def download_video(
     output_template: str,
     cookies_browser: str | None = None,
     resolution_limit: int | None = None,
+    output_format: str = "mp4",
     progress_callback: Callable[[str], None] | None = None,
     retry_without_cookies: bool = True,
 ) -> DownloadResult:
@@ -365,6 +366,7 @@ def download_video(
                     output_template=output_template,
                     cookies_browser=browser,
                     resolution_limit=resolution_limit,
+                    output_format=output_format,
                     progress_callback=progress_callback,
                     retry_without_cookies=False,
                 )
@@ -378,6 +380,7 @@ def download_video(
                 output_template=output_template,
                 cookies_browser=None,
                 resolution_limit=resolution_limit,
+                output_format=output_format,
                 progress_callback=progress_callback,
             )
         except YtDlpError as exc:
@@ -394,7 +397,7 @@ def download_video(
         "--print",
         "after_move:YT_DOWN_FILEPATH:%(filepath)s",
         "--merge-output-format",
-        "mp4",
+        output_format,
         "-f",
         _build_format_selector(resolution_limit),
         "-o",
@@ -413,7 +416,7 @@ def download_video(
                     "--cookies-from-browser",
                     cookies_browser,
                     "--merge-output-format",
-                    "mp4",
+                    output_format,
                 ]
                 + [
                     "-f",

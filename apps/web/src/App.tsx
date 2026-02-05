@@ -9,6 +9,7 @@ import { useCookieBrowsers } from "./features/playlists/use-playlists";
 import { PlaylistsPage } from "./features/playlists/playlists-page";
 import { AuthorsPage } from "./features/authors/authors-page";
 import { YouTubeStagingPage } from "./features/intake/youtube-staging-page";
+import { QueuePage } from "./features/queue/queue-page";
 import { 
   Activity, 
   Server, 
@@ -210,10 +211,7 @@ export function App() {
               <Route path="/playlists/:playlistId" element={<PlaylistsPage />} />
               <Route path="/authors" element={<AuthorsPage />} />
               <Route path="/intake/youtube" element={<YouTubeStagingPage />} />
-              <Route 
-                path="/queue" 
-                element={<PlaceholderPage title="Download Queue" description="Monitor and manage active download tasks." />} 
-              />
+              <Route path="/queue" element={<QueuePage />} />
               <Route
                 path="/settings"
                 element={

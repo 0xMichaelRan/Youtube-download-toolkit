@@ -130,6 +130,7 @@ export type YouTubeIntakeInput = {
   cookies_browser?: string | null;
   mode?: "video" | "playlist" | null;
   video_destination?: "author" | "playlist" | null;
+  format?: "mp4" | "mkv" | "webm" | null;
 };
 
 export type YouTubeStageResponse = {
@@ -161,6 +162,22 @@ export type LibraryRescanResponse = {
   relinked_videos: number;
   missing_videos: number;
   unchanged_videos: number;
+};
+
+export type Activity = {
+  status: string;
+  operation: string | null;
+  is_active: boolean;
+  playlist_id: string | null;
+  playlist_title: string | null;
+  video_id: string | null;
+  video_title: string | null;
+  message: string | null;
+  items_completed: number;
+  items_total: number | null;
+  started_at: string | null;
+  updated_at: string | null;
+  finished_at: string | null;
 };
 
 const API_BASE_URL =
@@ -199,6 +216,14 @@ export async function fetchHealth(): Promise<HealthResponse> {
 }
 
 fetchHealth.endpoint = `${API_BASE_URL}/health`;
+
+export function activityStreamUrl(): string {
+  return `${API_BASE_URL}/activity/stream`;
+}
+
+export async function fetchActivity(): Promise<Activity> {
+  return request<Activity>("/activity");
+}
 
 export async function fetchPlaylists(): Promise<PlaylistListResponse> {
   return request<PlaylistListResponse>("/playlists");

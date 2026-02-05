@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.models import Author, AuthorVideo
 from app.services.playlists import build_folder_path, resolve_unique_folder_name
 from app.services.ytdlp import VideoSnapshot, download_video
+from app.services.activity import activity_registry
 
 
 def list_authors(db: Session) -> list[Author]:
@@ -79,12 +80,18 @@ def download_author_video(
     resolution_limit: int | None = None,
     cookies_browser: str | None = None,
     playlist_folder_name: str | None = None,
+    output_format: str = "mp4",
 ) -> tuple[int, int]:
     output_dir = Path(author.folder_path)
     if playlist_folder_name:
         output_dir = output_dir / playlist_folder_name
     output_dir.mkdir(parents=True, exist_ok=True)
     output_template = str(output_dir / "%(upload_date)s %(title)s.%(ext)s")
+    activity_registry.start(
+        operation="download",
+        message=f"Downloading {video.title}",
+        items_total=1,
+    )
 
     try:
         result = download_video(
@@ -92,12 +99,21 @@ def download_author_video(
             output_template=output_template,
             cookies_browser=cookies_browser or settings.default_cookies_browser,
             resolution_limit=resolution_limit,
+            output_format=output_format,
+            progress_callback=lambda progress: activity_registry.update(
+                operation="download",
+                video_id=video.id,
+                video_title=video.title,
+                message=f"Downloading {video.title}: {progress}",
+                items_completed=0,
+            ),
         )
     except Exception as exc:
         video.downloaded = False
         video.local_path = None
         video.download_error = str(exc)
         db.commit()
+        activity_registry.fail(str(exc), operation="download")
         return 0, 1
 
     video.local_path = result.local_path
@@ -108,4 +124,9 @@ def download_author_video(
     video.download_error = None
     author.last_downloaded_at = datetime.now(UTC)
     db.commit()
+    activity_registry.complete(
+        operation="download",
+        message=f"Downloaded {video.title}",
+        items_completed=1,
+    )
     return 1, 0

@@ -1,13 +1,13 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db.session import get_db
-from app.models import Playlist
+from app.db.session import SessionLocal, get_db
+from app.models import Author, AuthorVideo, Playlist
 from app.schemas.author import AuthorRead, AuthorVideoRead
 from app.schemas.playlist import PlaylistRead
 from app.services.authors import (
@@ -27,6 +27,7 @@ class YouTubeIntakeRequest(BaseModel):
     cookies_browser: str | None = None
     mode: str | None = None
     video_destination: str | None = None
+    format: str = "mp4"
 
 
 class YouTubeIntakeResponse(BaseModel):
@@ -60,6 +61,33 @@ def _is_playlist_mode(payload: YouTubeIntakeRequest) -> bool:
     return payload.mode == "playlist" or (
         payload.mode is None and _is_playlist_url(payload.url.strip())
     )
+
+
+def _download_author_video_job(
+    author_id: UUID,
+    video_id: UUID,
+    resolution_limit: int | None,
+    cookies_browser: str | None,
+    playlist_folder_name: str | None,
+    output_format: str,
+) -> None:
+    db = SessionLocal()
+    try:
+        author = db.get(Author, author_id)
+        video = db.get(AuthorVideo, video_id)
+        if author is None or video is None:
+            return
+        download_author_video(
+            db,
+            author,
+            video,
+            resolution_limit=resolution_limit,
+            cookies_browser=cookies_browser,
+            playlist_folder_name=playlist_folder_name,
+            output_format=output_format,
+        )
+    finally:
+        db.close()
 
 
 @router.post("/youtube-url/stage", response_model=YouTubeStageResponse)
@@ -120,7 +148,9 @@ def stage_youtube_url(payload: YouTubeIntakeRequest) -> YouTubeStageResponse:
 
 @router.post("/youtube-url", response_model=YouTubeIntakeResponse)
 def intake_youtube_url(
-    payload: YouTubeIntakeRequest, db: Session = Depends(get_db)
+    payload: YouTubeIntakeRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
 ) -> YouTubeIntakeResponse:
     url = payload.url.strip()
     if not url:
@@ -168,13 +198,14 @@ def intake_youtube_url(
         playlist_folder_name = None
         if payload.video_destination == "playlist" and snapshot.playlist_title:
             playlist_folder_name = slugify_folder_name(snapshot.playlist_title)
-        downloaded, failed = download_author_video(
-            db,
-            author,
-            video,
+        background_tasks.add_task(
+            _download_author_video_job,
+            author.id,
+            video.id,
             resolution_limit=payload.resolution_limit,
             cookies_browser=payload.cookies_browser,
             playlist_folder_name=playlist_folder_name,
+            output_format=payload.format,
         )
         db.refresh(author)
         db.refresh(video)
@@ -182,8 +213,8 @@ def intake_youtube_url(
             kind="author",
             author=AuthorRead.model_validate(author),
             video=AuthorVideoRead.model_validate(video),
-            downloaded_videos=downloaded,
-            failed_videos=failed,
+            downloaded_videos=0,
+            failed_videos=0,
         )
     except IntegrityError as exc:
         db.rollback()
