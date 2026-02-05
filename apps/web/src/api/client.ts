@@ -172,6 +172,7 @@ export type Activity = {
   playlist_title: string | null;
   video_id: string | null;
   video_title: string | null;
+  cookies_browser: string | null;
   message: string | null;
   items_completed: number;
   items_total: number | null;

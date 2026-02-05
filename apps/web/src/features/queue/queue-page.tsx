@@ -98,10 +98,14 @@ export function QueuePage() {
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-4">
             <div className="rounded-lg border bg-background p-4">
               <div className="text-xs font-semibold uppercase text-muted-foreground">Operation</div>
               <div className="mt-1 font-medium">{activity?.operation ?? "None"}</div>
+            </div>
+            <div className="rounded-lg border bg-background p-4">
+              <div className="text-xs font-semibold uppercase text-muted-foreground">Browser Cookies</div>
+              <div className="mt-1 font-medium">{activity?.cookies_browser ?? "Default"}</div>
             </div>
             <div className="rounded-lg border bg-background p-4">
               <div className="text-xs font-semibold uppercase text-muted-foreground">Started</div>

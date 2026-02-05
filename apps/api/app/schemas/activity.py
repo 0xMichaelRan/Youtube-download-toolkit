@@ -14,6 +14,7 @@ class ActivityRead(BaseModel):
     playlist_title: str | None
     video_id: UUID | None
     video_title: str | None
+    cookies_browser: str | None
     message: str | None
     items_completed: int
     items_total: int | None

@@ -16,6 +16,7 @@ class ActivitySnapshot:
     playlist_title: str | None = None
     video_id: UUID | None = None
     video_title: str | None = None
+    cookies_browser: str | None = None
     message: str | None = None
     items_completed: int = 0
     items_total: int | None = None
@@ -67,6 +68,7 @@ class ActivityRegistry:
         operation: str,
         playlist_id: UUID | None = None,
         playlist_title: str | None = None,
+        cookies_browser: str | None = None,
         message: str | None = None,
         items_total: int | None = None,
     ) -> None:
@@ -78,6 +80,7 @@ class ActivityRegistry:
                 is_active=True,
                 playlist_id=playlist_id,
                 playlist_title=playlist_title,
+                cookies_browser=cookies_browser,
                 message=message,
                 items_completed=0,
                 items_total=items_total,
@@ -96,6 +99,7 @@ class ActivityRegistry:
         playlist_title: str | None = None,
         video_id: UUID | None = None,
         video_title: str | None = None,
+        cookies_browser: str | None = None,
         items_completed: int | None = None,
         items_total: int | None = None,
     ) -> None:
@@ -111,6 +115,8 @@ class ActivityRegistry:
                 self._snapshot.video_id = video_id
             if video_title is not None or self._snapshot.video_title is not None:
                 self._snapshot.video_title = video_title
+            if cookies_browser is not None:
+                self._snapshot.cookies_browser = cookies_browser
             if message is not None:
                 self._snapshot.message = message
             if items_completed is not None:
