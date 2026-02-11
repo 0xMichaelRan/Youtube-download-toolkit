@@ -124,6 +124,18 @@ export type AuthorVideoListResponse = {
   items: AuthorVideo[];
 };
 
+export type AppSettings = {
+  media_root: string;
+};
+
+export type UpdateAppSettingsInput = {
+  media_root: string;
+};
+
+export type UpdateAppSettingsResponse = AppSettings & {
+  library_rescan: LibraryRescanResponse;
+};
+
 export type YouTubeIntakeInput = {
   url: string;
   resolution_limit: number | null;
@@ -239,6 +251,19 @@ export async function fetchAuthors(): Promise<AuthorListResponse> {
 
 export async function fetchAuthorVideos(authorId: string): Promise<AuthorVideoListResponse> {
   return request<AuthorVideoListResponse>(`/authors/${authorId}/videos`);
+}
+
+export async function fetchSettings(): Promise<AppSettings> {
+  return request<AppSettings>("/settings");
+}
+
+export async function updateSettings(
+  input: UpdateAppSettingsInput
+): Promise<UpdateAppSettingsResponse> {
+  return request<UpdateAppSettingsResponse>("/settings", {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
 }
 
 export async function stageYouTubeUrl(input: YouTubeIntakeInput): Promise<YouTubeStageResponse> {

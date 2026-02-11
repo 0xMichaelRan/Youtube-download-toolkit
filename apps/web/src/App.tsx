@@ -10,6 +10,7 @@ import { PlaylistsPage } from "./features/playlists/playlists-page";
 import { AuthorsPage } from "./features/authors/authors-page";
 import { YouTubeStagingPage } from "./features/intake/youtube-staging-page";
 import { QueuePage } from "./features/queue/queue-page";
+import { SettingsPage } from "./features/settings/settings-page";
 import { 
   Activity, 
   Server, 
@@ -180,21 +181,6 @@ function HomePage() {
   );
 }
 
-function PlaceholderPage({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="h-[calc(100vh-12rem)] flex flex-col items-center justify-center text-center p-8">
-      <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-6">
-        <Activity size={32} className="text-muted-foreground" />
-      </div>
-      <h2 className="text-2xl font-bold">{title}</h2>
-      <p className="text-muted-foreground mt-2 max-w-md">{description}</p>
-      <div className="mt-8 p-4 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-500 text-sm font-medium">
-        Module in development.
-      </div>
-    </div>
-  );
-}
-
 export function App() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
@@ -212,15 +198,7 @@ export function App() {
               <Route path="/authors" element={<AuthorsPage />} />
               <Route path="/intake/youtube" element={<YouTubeStagingPage />} />
               <Route path="/queue" element={<QueuePage />} />
-              <Route
-                path="/settings"
-                element={
-                  <PlaceholderPage
-                    title="Settings"
-                    description="Configure storage paths and system preferences."
-                  />
-                }
-              />
+              <Route path="/settings" element={<SettingsPage />} />
             </Routes>
           </div>
         </main>

@@ -5,7 +5,7 @@ import re
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Playlist, Video
+from app.models import Author, AuthorVideo, Playlist, Video
 from app.services.activity import activity_registry
 
 
@@ -88,11 +88,22 @@ def rescan_library(db: Session) -> LibraryRescanResult:
 
 
 def relink_playlist_videos(db: Session, playlist: Playlist) -> LibraryRescanResult:
-    playlist_files = _collect_playlist_files(Path(playlist.folder_path))
-    files_by_normalized_stem, files_by_stripped_prefix_stem = _build_normalized_indexes(
-        playlist_files
-    )
     videos = db.scalars(select(Video).where(Video.playlist_id == playlist.id)).all()
+    return _relink_videos_in_folder(Path(playlist.folder_path), videos)
+
+
+def relink_author_videos(db: Session, author: Author) -> LibraryRescanResult:
+    videos = db.scalars(select(AuthorVideo).where(AuthorVideo.author_id == author.id)).all()
+    return _relink_videos_in_folder(Path(author.folder_path), videos)
+
+
+def _relink_videos_in_folder(
+    folder_path: Path, videos: list[Video | AuthorVideo]
+) -> LibraryRescanResult:
+    folder_files = _collect_playlist_files(folder_path)
+    files_by_normalized_stem, files_by_stripped_prefix_stem = _build_normalized_indexes(
+        folder_files
+    )
     relinked_videos = 0
     missing_videos = 0
     unchanged_videos = 0
@@ -125,12 +136,12 @@ def relink_playlist_videos(db: Session, playlist: Playlist) -> LibraryRescanResu
             relinked_videos += 1
 
     unmatched_local_files = sorted(
-        path.name for path in playlist_files if path.resolve() not in matched_local_paths
+        path.name for path in folder_files if path.resolve() not in matched_local_paths
     )
 
     return LibraryRescanResult(
         playlists_scanned=1,
-        files_scanned=len(playlist_files),
+        files_scanned=len(folder_files),
         relinked_videos=relinked_videos,
         missing_videos=missing_videos,
         unchanged_videos=unchanged_videos,
@@ -171,7 +182,7 @@ def _build_normalized_indexes(
 
 
 def _match_video_file(
-    video: Video,
+    video: Video | AuthorVideo,
     files_by_normalized_stem: dict[str, list[Path]],
     files_by_stripped_prefix_stem: dict[str, list[Path]],
 ) -> Path | None:
@@ -193,7 +204,7 @@ def _match_video_file(
     return None
 
 
-def _expected_stem(video: Video) -> str:
+def _expected_stem(video: Video | AuthorVideo) -> str:
     if video.upload_date is not None:
         return f"{video.upload_date.strftime('%Y%m%d')} {video.title}"
     return video.title
@@ -212,3 +223,20 @@ def _strip_leading_date_prefix(value: str) -> str | None:
 
 def _paths_equal(left: str, right: str) -> bool:
     return Path(left).expanduser().resolve() == Path(right).expanduser().resolve()
+
+
+__all__ = [
+    "YtDlpError",
+    "LibraryRescanResult",
+    "apply_title_folder_name",
+    "build_folder_path",
+    "folder_assignment_conflicts",
+    "list_playlist_videos",
+    "prepare_new_playlist_folder",
+    "resolve_unique_folder_name",
+    "relink_author_videos",
+    "relink_playlist_videos",
+    "slugify_folder_name",
+    "sync_playlist",
+    "rescan_library",
+]

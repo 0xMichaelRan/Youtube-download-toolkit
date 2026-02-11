@@ -18,8 +18,8 @@ logger = logging.getLogger(__name__)
 AUTHORS_ROOT_FOLDER = "Channels"
 
 
-def _build_author_folder_path(folder_name: str) -> str:
-    return build_folder_path(folder_name, root_folder=AUTHORS_ROOT_FOLDER)
+def _build_author_folder_path(db: Session, folder_name: str) -> str:
+    return build_folder_path(folder_name, db=db, root_folder=AUTHORS_ROOT_FOLDER)
 
 
 def _resolve_unique_author_folder_name(
@@ -33,7 +33,7 @@ def _resolve_unique_author_folder_name(
 
     while True:
         candidate = base_name if suffix == 1 else f"{base_name}-{suffix}"
-        candidate_path = _build_author_folder_path(candidate)
+        candidate_path = _build_author_folder_path(db, candidate)
 
         folder_name_query = select(Author).where(Author.folder_name == candidate)
         folder_path_query = select(Author).where(Author.folder_path == candidate_path)
@@ -79,7 +79,7 @@ def upsert_author_for_video(db: Session, snapshot: VideoSnapshot) -> Author:
             channel_id=snapshot.channel_id,
             title=title,
             folder_name=folder_name,
-            folder_path=_build_author_folder_path(folder_name),
+            folder_path=_build_author_folder_path(db, folder_name),
             active=True,
         )
         db.add(author)
@@ -88,7 +88,7 @@ def upsert_author_for_video(db: Session, snapshot: VideoSnapshot) -> Author:
         author.channel_id = snapshot.channel_id or author.channel_id
         author.title = title
         author.source_url = source_url
-        target_folder_path = _build_author_folder_path(author.folder_name)
+        target_folder_path = _build_author_folder_path(db, author.folder_name)
         if author.folder_path != target_folder_path:
             old_path = Path(author.folder_path)
             new_path = Path(target_folder_path)

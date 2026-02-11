@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -29,6 +30,9 @@ class Settings(BaseSettings):
         env_prefix="",
         extra="ignore",
     )
+
+    def resolved_media_root(self) -> str:
+        return str(Path(self.media_root).expanduser())
 
 
 @lru_cache

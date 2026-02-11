@@ -8,8 +8,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.models import Playlist, Video
+from app.services.app_settings import get_media_root
 from app.services.activity import activity_registry
 from app.services.library import relink_playlist_videos
 from app.services.ytdlp import PlaylistSnapshot, YtDlpError, fetch_flat_playlist
@@ -27,8 +27,12 @@ class SyncPlaylistResult:
     unmatched_local_files: list[str]
 
 
-def build_folder_path(folder_name: str, root_folder: str = PLAYLISTS_ROOT_FOLDER) -> str:
-    return str(Path(settings.media_root).joinpath(root_folder, folder_name))
+def build_folder_path(
+    folder_name: str,
+    root_folder: str = PLAYLISTS_ROOT_FOLDER,
+    db: Session | None = None,
+) -> str:
+    return str(Path(get_media_root(db)).joinpath(root_folder, folder_name))
 
 
 def slugify_folder_name(value: str) -> str:
@@ -48,7 +52,7 @@ def resolve_unique_folder_name(
 
     while True:
         candidate = base_name if suffix == 1 else f"{base_name}-{suffix}"
-        candidate_path = build_folder_path(candidate)
+        candidate_path = build_folder_path(candidate, db=db)
 
         folder_name_query = select(Playlist).where(Playlist.folder_name == candidate)
         folder_path_query = select(Playlist).where(
@@ -96,7 +100,7 @@ def prepare_new_playlist_folder(
         resolved_folder_name = slugify_folder_name(
             folder_name or Path(folder_path or "").name or "playlist"
         )
-        resolved_folder_path = build_folder_path(resolved_folder_name)
+        resolved_folder_path = build_folder_path(resolved_folder_name, db=db)
         if folder_assignment_conflicts(db, resolved_folder_name, resolved_folder_path):
             raise ValueError(
                 "Folder name or path is already in use by another playlist"
@@ -105,7 +109,7 @@ def prepare_new_playlist_folder(
 
     preferred_name = title or "playlist"
     resolved_folder_name = resolve_unique_folder_name(db, preferred_name)
-    return resolved_folder_name, build_folder_path(resolved_folder_name), True
+    return resolved_folder_name, build_folder_path(resolved_folder_name, db=db), True
 
 
 def apply_title_folder_name(db: Session, playlist: Playlist, title: str) -> None:
@@ -118,7 +122,7 @@ def apply_title_folder_name(db: Session, playlist: Playlist, title: str) -> None
         exclude_playlist_id=playlist.id,
         current_path=playlist.folder_path,
     )
-    target_folder_path = build_folder_path(target_folder_name)
+    target_folder_path = build_folder_path(target_folder_name, db=db)
     if (
         playlist.folder_name == target_folder_name
         and playlist.folder_path == target_folder_path
