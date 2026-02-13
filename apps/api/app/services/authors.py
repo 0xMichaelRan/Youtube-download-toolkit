@@ -90,14 +90,6 @@ def upsert_author_for_video(db: Session, snapshot: VideoSnapshot) -> Author:
         author.source_url = source_url
         target_folder_path = _build_author_folder_path(db, author.folder_name)
         if author.folder_path != target_folder_path:
-            old_path = Path(author.folder_path)
-            new_path = Path(target_folder_path)
-            if old_path.exists() and old_path != new_path:
-                try:
-                    new_path.parent.mkdir(parents=True, exist_ok=True)
-                    old_path.rename(new_path)
-                except OSError:
-                    pass
             author.folder_path = target_folder_path
 
     return author

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-import logging
-import shutil
+from dataclasses import dataclass
 from pathlib import Path
 
 from sqlalchemy import select
@@ -9,14 +8,23 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models import AppSetting, Author, Playlist
-from app.schemas import AppSettingsRead, AppSettingsUpdateResponse, LibraryRescanResponse
-from app.services.library import relink_author_videos, rescan_library
-
-logger = logging.getLogger(__name__)
+from app.schemas import AppSettingsRead, AppSettingsSyncRead, AppSettingsSyncResponse
+from app.services.library import (
+    VIDEO_FILE_EXTENSIONS,
+    relink_author_videos,
+    rescan_library,
+)
 
 MEDIA_ROOT_SETTING_NAME = "media_root"
 PLAYLISTS_ROOT_FOLDER = "Playlists"
 AUTHORS_ROOT_FOLDER = "Channels"
+
+
+@dataclass
+class MediaRootStats:
+    playlists_present: int
+    channels_present: int
+    videos_present: int
 
 
 def get_media_root(db: Session | None = None) -> str:
@@ -33,13 +41,45 @@ def read_settings(db: Session | None = None) -> AppSettingsRead:
     return AppSettingsRead(media_root=get_media_root(db))
 
 
-def update_media_root(db: Session, media_root: str) -> AppSettingsUpdateResponse:
+def read_sync_stats(db: Session | None = None) -> AppSettingsSyncRead:
+    media_root = get_media_root(db)
+    stats = _collect_media_root_stats(media_root)
+    return AppSettingsSyncRead(
+        media_root=media_root,
+        playlists_present=stats.playlists_present,
+        channels_present=stats.channels_present,
+        videos_present=stats.videos_present,
+    )
+
+
+def sync_media_root(db: Session) -> AppSettingsSyncResponse:
+    media_root = get_media_root(db)
+
+    _align_folder_paths(db, media_root)
+    db.commit()
+
+    playlist_result = rescan_library(db)
+    author_result = _relink_author_library(db)
+    stats = _collect_media_root_stats(media_root)
+
+    return AppSettingsSyncResponse(
+        media_root=media_root,
+        playlists_present=stats.playlists_present,
+        channels_present=stats.channels_present,
+        videos_present=stats.videos_present,
+        matched_videos=playlist_result.matched_local_videos + author_result.matched_local_videos,
+        relinked_videos=playlist_result.relinked_videos + author_result.relinked_videos,
+        missing_videos=playlist_result.missing_videos + author_result.missing_videos,
+        unchanged_videos=playlist_result.unchanged_videos + author_result.unchanged_videos,
+    )
+
+
+def update_media_root(db: Session, media_root: str) -> AppSettingsRead:
     cleaned_media_root = media_root.strip()
     if not cleaned_media_root:
         raise ValueError("Media root cannot be empty")
 
     normalized_media_root = str(Path(cleaned_media_root).expanduser())
-    current_media_root = get_media_root(db)
 
     setting = db.get(AppSetting, MEDIA_ROOT_SETTING_NAME)
     if setting is None:
@@ -48,63 +88,59 @@ def update_media_root(db: Session, media_root: str) -> AppSettingsUpdateResponse
     else:
         setting.value = normalized_media_root
 
-    if current_media_root != normalized_media_root:
-        _rehome_media_folders(db, normalized_media_root)
-
     db.commit()
 
-    rescan_result = rescan_library(db)
-    _relink_author_library(db)
-    return AppSettingsUpdateResponse(
-        media_root=normalized_media_root,
-        library_rescan=LibraryRescanResponse(
-            playlists_scanned=rescan_result.playlists_scanned,
-            files_scanned=rescan_result.files_scanned,
-            relinked_videos=rescan_result.relinked_videos,
-            missing_videos=rescan_result.missing_videos,
-            unchanged_videos=rescan_result.unchanged_videos,
-        ),
-    )
+    return AppSettingsRead(media_root=normalized_media_root)
 
 
-def _rehome_media_folders(db: Session, new_media_root: str) -> None:
+def _align_folder_paths(db: Session, media_root: str) -> None:
     playlists = db.scalars(select(Playlist)).all()
     authors = db.scalars(select(Author)).all()
 
     for playlist in playlists:
-        target_path = str(
-            Path(new_media_root).joinpath(PLAYLISTS_ROOT_FOLDER, playlist.folder_name)
+        playlist.folder_path = str(
+            Path(media_root).joinpath(PLAYLISTS_ROOT_FOLDER, playlist.folder_name)
         )
-        source_path = Path(playlist.folder_path)
-        target_folder = Path(target_path)
-        if _move_folder(source_path, target_folder) or not source_path.exists() or target_folder.exists():
-            playlist.folder_path = target_path
 
     for author in authors:
-        target_path = str(
-            Path(new_media_root).joinpath(AUTHORS_ROOT_FOLDER, author.folder_name)
+        author.folder_path = str(
+            Path(media_root).joinpath(AUTHORS_ROOT_FOLDER, author.folder_name)
         )
-        source_path = Path(author.folder_path)
-        target_folder = Path(target_path)
-        if _move_folder(source_path, target_folder) or not source_path.exists() or target_folder.exists():
-            author.folder_path = target_path
 
     db.flush()
 
 
-def _move_folder(source: Path, target: Path) -> bool:
-    if source == target:
-        return True
-    if not source.exists() or target.exists():
-        return True
+def _collect_media_root_stats(media_root: str) -> MediaRootStats:
+    playlists_root = Path(media_root).joinpath(PLAYLISTS_ROOT_FOLDER)
+    channels_root = Path(media_root).joinpath(AUTHORS_ROOT_FOLDER)
 
-    target.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        shutil.move(str(source), str(target))
-        return True
-    except OSError:
-        logger.exception("Failed to move media folder from %s to %s", source, target)
-        return False
+    playlists_present = _count_child_directories(playlists_root)
+    channels_present = _count_child_directories(channels_root)
+    videos_present = _count_video_files(playlists_root) + _count_video_files(channels_root)
+
+    return MediaRootStats(
+        playlists_present=playlists_present,
+        channels_present=channels_present,
+        videos_present=videos_present,
+    )
+
+
+def _count_child_directories(folder_path: Path) -> int:
+    if not folder_path.exists() or not folder_path.is_dir():
+        return 0
+
+    return sum(1 for path in folder_path.iterdir() if path.is_dir())
+
+
+def _count_video_files(folder_path: Path) -> int:
+    if not folder_path.exists() or not folder_path.is_dir():
+        return 0
+
+    return sum(
+        1
+        for path in folder_path.rglob("*")
+        if path.is_file() and path.suffix.casefold() in VIDEO_FILE_EXTENSIONS
+    )
 
 
 def _relink_author_library(db: Session) -> None:

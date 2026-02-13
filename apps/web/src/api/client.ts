@@ -132,8 +132,18 @@ export type UpdateAppSettingsInput = {
   media_root: string;
 };
 
-export type UpdateAppSettingsResponse = AppSettings & {
-  library_rescan: LibraryRescanResponse;
+export type SettingsSyncStats = {
+  media_root: string;
+  playlists_present: number;
+  channels_present: number;
+  videos_present: number;
+};
+
+export type SettingsSyncResponse = SettingsSyncStats & {
+  matched_videos: number;
+  relinked_videos: number;
+  missing_videos: number;
+  unchanged_videos: number;
 };
 
 export type YouTubeIntakeInput = {
@@ -259,10 +269,20 @@ export async function fetchSettings(): Promise<AppSettings> {
 
 export async function updateSettings(
   input: UpdateAppSettingsInput
-): Promise<UpdateAppSettingsResponse> {
-  return request<UpdateAppSettingsResponse>("/settings", {
+): Promise<AppSettings> {
+  return request<AppSettings>("/settings", {
     method: "PUT",
     body: JSON.stringify(input),
+  });
+}
+
+export async function fetchSettingsSync(): Promise<SettingsSyncStats> {
+  return request<SettingsSyncStats>("/settings/sync");
+}
+
+export async function syncSettings(): Promise<SettingsSyncResponse> {
+  return request<SettingsSyncResponse>("/settings/sync", {
+    method: "POST",
   });
 }
 

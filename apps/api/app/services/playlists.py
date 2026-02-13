@@ -2,7 +2,6 @@ from datetime import UTC, datetime
 from dataclasses import dataclass
 from pathlib import Path
 import re
-import shutil
 from uuid import UUID
 
 from sqlalchemy import select
@@ -128,14 +127,6 @@ def apply_title_folder_name(db: Session, playlist: Playlist, title: str) -> None
         and playlist.folder_path == target_folder_path
     ):
         return
-
-    old_path = Path(playlist.folder_path)
-    new_path = Path(target_folder_path)
-    if old_path.exists() and old_path != new_path:
-        try:
-            shutil.move(str(old_path), str(new_path))
-        except OSError:
-            return
 
     playlist.folder_name = target_folder_name
     playlist.folder_path = target_folder_path

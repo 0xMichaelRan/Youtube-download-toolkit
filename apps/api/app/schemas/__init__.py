@@ -4,8 +4,9 @@ from app.schemas.activity import ActivityRead
 from app.schemas.library import LibraryRescanResponse
 from app.schemas.settings import (
     AppSettingsRead,
+    AppSettingsSyncRead,
+    AppSettingsSyncResponse,
     AppSettingsUpdate,
-    AppSettingsUpdateResponse,
 )
 from app.schemas.playlist import (
     PlaylistCreate,
@@ -19,8 +20,9 @@ __all__ = [
     "ActivityRead",
     "LibraryRescanResponse",
     "AppSettingsRead",
+    "AppSettingsSyncRead",
+    "AppSettingsSyncResponse",
     "AppSettingsUpdate",
-    "AppSettingsUpdateResponse",
     "PlaylistCreate",
     "PlaylistListResponse",
     "PlaylistRead",

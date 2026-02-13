@@ -3,11 +3,13 @@ import { FolderCog, RefreshCcw, Save } from "lucide-react";
 
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
-import { useSettings, useUpdateSettings } from "./use-settings";
+import { useSettings, useSettingsSync, useSyncSettings, useUpdateSettings } from "./use-settings";
 
 export function SettingsPage() {
   const settingsQuery = useSettings();
+  const syncStatsQuery = useSettingsSync();
   const updateSettingsMutation = useUpdateSettings();
+  const syncSettingsMutation = useSyncSettings();
   const [mediaRoot, setMediaRoot] = useState("");
 
   useEffect(() => {
@@ -28,6 +30,9 @@ export function SettingsPage() {
     ];
   }, [mediaRoot]);
 
+  const syncStats = syncStatsQuery.data;
+  const currentSyncRoot = syncStats?.media_root ?? settingsQuery.data?.media_root ?? "";
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await updateSettingsMutation.mutateAsync({
@@ -35,7 +40,10 @@ export function SettingsPage() {
     });
   }
 
-  const rescanSummary = updateSettingsMutation.data?.library_rescan;
+  async function handleSync() {
+    await syncSettingsMutation.mutateAsync();
+  }
+
   const currentMediaRoot = settingsQuery.data?.media_root ?? "";
   const hasChanges = mediaRoot.trim() !== currentMediaRoot.trim();
 
@@ -44,7 +52,7 @@ export function SettingsPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
         <p className="mt-2 text-muted-foreground">
-          Configure the media root used for playlist and channel downloads.
+          Configure the media root used for playlist and channel downloads, then sync the library after you move files manually.
         </p>
       </div>
 
@@ -55,8 +63,7 @@ export function SettingsPage() {
             Media root
           </CardTitle>
           <CardDescription>
-            All playlist downloads are stored under <code>Playlists</code> and all single-video
-            downloads are stored under <code>Channels</code> inside this root.
+            Save only updates the configured root. Move your files to the new destination manually, then use Sync to refresh local paths.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -77,7 +84,7 @@ export function SettingsPage() {
               <p className="text-sm text-muted-foreground">
                 {settingsQuery.isLoading
                   ? "Loading current media root..."
-                  : "Changing this value will move tracked folders, then rescan the library to refresh saved local paths."}
+                  : "Changing this value only saves the new root. Move the folders manually, then click Sync to refresh database paths."}
               </p>
             </div>
 
@@ -127,18 +134,83 @@ export function SettingsPage() {
               {(updateSettingsMutation.error as Error).message}
             </div>
           ) : null}
+        </CardContent>
+      </Card>
 
-          {rescanSummary ? (
-            <div className="mt-4 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">
+      <Card className="border-border/60 bg-card/80 backdrop-blur">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <RefreshCcw className="h-5 w-5 text-primary" />
+            Sync
+          </CardTitle>
+          <CardDescription>
+            Scan the current media root, refresh DB paths, and relink videos to local files. This is the step to run after moving folders manually.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">Playlists present</div>
+              <div className="mt-2 text-2xl font-bold">{syncStatsQuery.isLoading ? "..." : syncStats?.playlists_present ?? 0}</div>
+            </div>
+            <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">Channels present</div>
+              <div className="mt-2 text-2xl font-bold">{syncStatsQuery.isLoading ? "..." : syncStats?.channels_present ?? 0}</div>
+            </div>
+            <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">Videos present</div>
+              <div className="mt-2 text-2xl font-bold">{syncStatsQuery.isLoading ? "..." : syncStats?.videos_present ?? 0}</div>
+            </div>
+            <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">Current root</div>
+              <div className="mt-2 truncate text-sm font-medium">{currentSyncRoot || "Not loaded"}</div>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-lg border border-dashed border-border bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-sm text-muted-foreground">
+              {syncSettingsMutation.data ? (
+                <span>
+                  Matched <span className="font-medium text-foreground">{syncSettingsMutation.data.matched_videos}</span> videos, with <span className="font-medium text-foreground">{syncSettingsMutation.data.missing_videos}</span> missing.
+                </span>
+              ) : (
+                <span>
+                  Sync updates playlist and channel DB paths, then marks which videos are linked or missing in the current media root.
+                </span>
+              )}
+            </div>
+            <Button onClick={handleSync} disabled={syncSettingsMutation.isPending || syncStatsQuery.isLoading}>
+              {syncSettingsMutation.isPending ? (
+                <>
+                  <RefreshCcw className="mr-2 h-4 w-4 animate-spin" />
+                  Syncing...
+                </>
+              ) : (
+                <>
+                  <RefreshCcw className="mr-2 h-4 w-4" />
+                  Sync
+                </>
+              )}
+            </Button>
+          </div>
+
+          {syncSettingsMutation.isError ? (
+            <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+              {(syncSettingsMutation.error as Error).message}
+            </div>
+          ) : null}
+
+          {syncSettingsMutation.data ? (
+            <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">
               <div className="flex items-center gap-2 font-medium text-foreground">
                 <RefreshCcw className="h-4 w-4 text-primary" />
-                Library rescanned
+                Sync complete
               </div>
               <div className="mt-2 grid gap-1 text-muted-foreground sm:grid-cols-2">
-                <p>Playlists scanned: {rescanSummary.playlists_scanned}</p>
-                <p>Files scanned: {rescanSummary.files_scanned}</p>
-                <p>Relinked videos: {rescanSummary.relinked_videos}</p>
-                <p>Missing videos: {rescanSummary.missing_videos}</p>
+                <p>Matched videos: {syncSettingsMutation.data.matched_videos}</p>
+                <p>Relinked videos: {syncSettingsMutation.data.relinked_videos}</p>
+                <p>Unchanged videos: {syncSettingsMutation.data.unchanged_videos}</p>
+                <p>Missing videos: {syncSettingsMutation.data.missing_videos}</p>
               </div>
             </div>
           ) : null}
