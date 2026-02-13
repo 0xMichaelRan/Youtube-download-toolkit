@@ -25,7 +25,7 @@ const navItems = [
   },
   {
     to: "/authors",
-    label: "Authors",
+    label: "Channels",
     icon: Users,
   },
   {

@@ -1,26 +1,62 @@
-import { Plus, Users, User, ArrowRight, CheckCircle2, AlertCircle, Download } from "lucide-react";
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { fetchAuthors, fetchAuthorVideos } from "../../api/client";
+import { useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Download,
+  FolderCog,
+  RefreshCcw,
+  User,
+  Users,
+} from "lucide-react";
+
 import { Button } from "../../components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../components/ui/card";
+import { Badge } from "../../components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { formatRelativeTime, isUndownloadableError } from "../../utils";
 import { cn } from "../../utils/ui";
+import { useAuthorVideos, useAuthors } from "./use-authors";
+
+function getVideoStatusRank(video: {
+  downloaded: boolean;
+  download_error: string | null;
+}): number {
+  if (video.downloaded) {
+    return 0;
+  }
+
+  if (isUndownloadableError(video.download_error)) {
+    return 1;
+  }
+
+  return 2;
+}
+
+function getVideoStatusLabel(video: {
+  downloaded: boolean;
+  download_error: string | null;
+}): string {
+  if (video.downloaded) {
+    return "Downloaded";
+  }
+
+  if (isUndownloadableError(video.download_error)) {
+    return "Undownloadable";
+  }
+
+  return "Queued";
+}
 
 export function AuthorsPage() {
-  const { data, isLoading } = useQuery({
-    queryKey: ["authors"],
-    queryFn: fetchAuthors,
-  });
+  const navigate = useNavigate();
+  const { data, isLoading } = useAuthors();
   const authors = data?.items ?? [];
   const activeAuthors = authors.filter((author) => author.active);
-  const authorVideoQueries = useQueries({
-    queries: authors.map((author) => ({
-      queryKey: ["author-videos", author.id],
-      queryFn: () => fetchAuthorVideos(author.id),
-      refetchInterval: 3000,
-    })),
-  });
-  const videosByAuthor = new Map(
-    authors.map((author, index) => [author.id, authorVideoQueries[index]?.data?.items ?? []]),
+  const authorVideoQueries = useAuthorVideos(authors);
+  const videosByAuthor = useMemo(
+    () => new Map(authors.map((author, index) => [author.id, authorVideoQueries[index]?.data?.items ?? []])),
+    [authorVideoQueries, authors],
   );
   const totalVideos = Array.from(videosByAuthor.values()).reduce((total, videos) => total + videos.length, 0);
   const downloadedVideos = Array.from(videosByAuthor.values()).reduce(
@@ -31,110 +67,159 @@ export function AuthorsPage() {
     (total, videos) => total + videos.filter((video) => video.download_error).length,
     0,
   );
+  const inactiveAuthors = authors.length - activeAuthors.length;
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Authors</h1>
-          <p className="text-muted-foreground mt-2">Follow YouTube channels and auto-download new uploads.</p>
+          <h1 className="text-3xl font-bold tracking-tight">Channels</h1>
+          <p className="mt-2 text-muted-foreground">
+            Track YouTube channels and keep their downloads organized in the same structure as playlists.
+          </p>
         </div>
-        <Button>
-          <Plus size={16} className="mr-2" />
-          Follow
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="outline" onClick={() => navigate("/settings") }>
+            <FolderCog size={16} className="mr-2" />
+            Settings
+          </Button>
+          <Button onClick={() => navigate("/") }>
+            <ArrowRight size={16} className="mr-2" />
+            Open dashboard
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card>
+        <Card className="border-border/60 bg-card/80 backdrop-blur">
           <CardContent className="pt-6">
             <div className="text-2xl font-bold">{isLoading ? "..." : authors.length}</div>
-            <p className="text-sm text-muted-foreground mt-1">Tracked Authors</p>
+            <p className="mt-1 text-sm text-muted-foreground">Tracked Channels</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-border/60 bg-card/80 backdrop-blur">
           <CardContent className="pt-6">
             <div className="text-2xl font-bold text-primary">{isLoading ? "..." : activeAuthors.length}</div>
-            <p className="text-sm text-muted-foreground mt-1">Active Monitoring</p>
+            <p className="mt-1 text-sm text-muted-foreground">Active Monitoring</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-border/60 bg-card/80 backdrop-blur">
           <CardContent className="pt-6">
             <div className="text-2xl font-bold">{totalVideos}</div>
-            <p className="text-sm text-muted-foreground mt-1">Author Videos</p>
+            <p className="mt-1 text-sm text-muted-foreground">Channel Videos</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-border/60 bg-card/80 backdrop-blur">
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-destructive">{failedVideos}</div>
-            <p className="text-sm text-muted-foreground mt-1">Failed Downloads</p>
+            <div className="text-2xl font-bold text-destructive">{inactiveAuthors}</div>
+            <p className="mt-1 text-sm text-muted-foreground">Paused Channels</p>
           </CardContent>
         </Card>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-2 border-border/60 bg-card/80 backdrop-blur">
           <CardHeader>
-            <CardTitle>Followed Authors</CardTitle>
-            <CardDescription>Channels you are currently monitoring for new content.</CardDescription>
+            <CardTitle>Tracked channels</CardTitle>
+            <CardDescription>Channels discovered from the dashboard intake flow appear here automatically.</CardDescription>
           </CardHeader>
           <CardContent>
             {authors.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-center border-2 border-dashed rounded-lg bg-muted/30">
-                <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-4 text-muted-foreground">
+              <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted/30 px-6 py-12 text-center">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
                   <Users size={24} />
                 </div>
-                <h3 className="text-lg font-semibold">No authors followed yet</h3>
-                <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-                  Paste a video URL on the Dashboard to initialize an author folder and start a download.
+                <h3 className="text-lg font-semibold">No channels tracked yet</h3>
+                <p className="mt-1 max-w-xs text-sm text-muted-foreground">
+                  Paste a YouTube URL on the Dashboard and the channel will be created automatically when the first download starts.
                 </p>
+                <Button className="mt-6" variant="outline" onClick={() => navigate("/")}>
+                  <ArrowRight size={16} className="mr-2" />
+                  Go to dashboard
+                </Button>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {authors.map((author) => (
-                  <div key={author.id} className="rounded-lg border p-4 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="font-semibold">{author.title}</div>
-                        <div className="text-xs text-muted-foreground">{author.folder_path}</div>
-                      </div>
-                      <a href={author.source_url} target="_blank" rel="noreferrer">
-                        <Button variant="outline" size="sm">Open</Button>
-                      </a>
-                    </div>
-                    <div className="space-y-2">
-                      {(videosByAuthor.get(author.id) ?? []).map((video) => (
-                        <div key={video.id} className="flex items-center justify-between rounded-md bg-muted/40 p-3">
-                          <div className="min-w-0">
-                            <div className="truncate text-sm font-medium">{video.title}</div>
-                            <div className="truncate text-xs text-muted-foreground">
-                              {video.downloaded
-                                ? video.local_path
-                                : video.download_error || "Queued for download"}
-                            </div>
+                  <div key={author.id} className="rounded-xl border border-border/60 bg-background/60 p-4 shadow-sm">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 space-y-3">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                            <User size={20} />
                           </div>
-                          <div
-                            className={cn(
-                              "ml-4 flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-medium",
-                              video.downloaded && "bg-emerald-500/10 text-emerald-500",
-                              video.download_error && "bg-destructive/10 text-destructive",
-                              !video.downloaded && !video.download_error && "bg-blue-500/10 text-blue-500",
-                            )}
-                          >
-                            {video.downloaded ? (
-                              <CheckCircle2 size={12} />
-                            ) : video.download_error ? (
-                              <AlertCircle size={12} />
-                            ) : (
-                              <Download size={12} />
-                            )}
-                            {video.downloaded ? "Downloaded" : video.download_error ? "Failed" : "Downloading"}
+                          <div className="min-w-0">
+                            <div className="truncate font-semibold">{author.title}</div>
+                            <div className="truncate text-sm text-muted-foreground">{author.source_url}</div>
                           </div>
                         </div>
-                      ))}
+
+                        <div className="flex flex-wrap gap-2">
+                          <Badge variant={author.active ? "success" : "secondary"}>
+                            {author.active ? "Active" : "Paused"}
+                          </Badge>
+                          {author.channel_id ? <Badge variant="outline">Channel ID linked</Badge> : null}
+                          <Badge variant="outline">{videosByAuthor.get(author.id)?.length ?? 0} videos</Badge>
+                          <Badge variant="outline">
+                            {(videosByAuthor.get(author.id) ?? []).filter((video) => video.downloaded).length} downloaded
+                          </Badge>
+                        </div>
+
+                        <div className="space-y-1 text-sm">
+                          <div className="font-mono text-xs break-all text-muted-foreground">{author.folder_path}</div>
+                          <div className="text-muted-foreground">
+                            {author.last_downloaded_at
+                              ? `Last download ${formatRelativeTime(author.last_downloaded_at)}`
+                              : "No downloads recorded yet"}
+                          </div>
+                        </div>
+                      </div>
+
+                      <a href={author.source_url} target="_blank" rel="noreferrer">
+                        <Button variant="outline" size="sm">
+                          Open source
+                        </Button>
+                      </a>
+                    </div>
+
+                    <div className="mt-4 space-y-2">
+                      {(videosByAuthor.get(author.id) ?? [])
+                        .slice()
+                        .sort((left, right) => getVideoStatusRank(left) - getVideoStatusRank(right))
+                        .map((video) => (
+                          <div key={video.id} className="flex items-center justify-between rounded-lg bg-muted/40 p-3">
+                            <div className="min-w-0">
+                              <div className="truncate text-sm font-medium">{video.title}</div>
+                              <div className="truncate text-xs text-muted-foreground">
+                                {video.downloaded
+                                  ? video.local_path
+                                  : isUndownloadableError(video.download_error)
+                                    ? video.download_error
+                                    : video.download_error || "Queued for download"}
+                              </div>
+                            </div>
+                            <div
+                              className={cn(
+                                "ml-4 flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-medium",
+                                video.downloaded && "bg-emerald-500/10 text-emerald-500",
+                                video.download_error && !video.downloaded && "bg-destructive/10 text-destructive",
+                                !video.downloaded && !video.download_error && "bg-blue-500/10 text-blue-500",
+                              )}
+                            >
+                              {video.downloaded ? (
+                                <CheckCircle2 size={12} />
+                              ) : video.download_error ? (
+                                <AlertCircle size={12} />
+                              ) : (
+                                <Download size={12} />
+                              )}
+                              {getVideoStatusLabel(video)}
+                            </div>
+                          </div>
+                        ))}
                       {(videosByAuthor.get(author.id) ?? []).length === 0 && (
-                        <div className="rounded-md bg-muted/30 p-3 text-sm text-muted-foreground">
-                          No videos recorded for this author yet.
+                        <div className="rounded-lg bg-muted/30 p-3 text-sm text-muted-foreground">
+                          No videos recorded for this channel yet.
                         </div>
                       )}
                     </div>
@@ -146,43 +231,48 @@ export function AuthorsPage() {
         </Card>
 
         <div className="space-y-6">
-          <h3 className="text-lg font-semibold px-1">Recommended</h3>
-          <Card>
-            <CardContent className="p-4 space-y-4">
+          <Card className="border-border/60 bg-card/80 backdrop-blur">
+            <CardHeader>
+              <CardTitle>Library overview</CardTitle>
+              <CardDescription>Channel downloads live alongside playlist content using the same media root.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
               <div className="rounded-lg bg-muted/40 p-3">
-                <div className="text-sm font-semibold">{downloadedVideos}/{totalVideos} downloaded</div>
-                <div className="text-xs text-muted-foreground">Videos added from Dashboard intake appear here.</div>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-purple-500/10 text-purple-500 flex items-center justify-center font-bold">
-                    <User size={20} />
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold">YouTube Creators</div>
-                    <div className="text-xs text-muted-foreground truncate w-32">Official updates...</div>
-                  </div>
+                <div className="text-sm font-semibold">
+                  {downloadedVideos}/{totalVideos} downloaded
                 </div>
-                <Button variant="secondary" size="sm">Follow</Button>
-              </div>
-              
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold">
-                    <User size={20} />
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold">Vite JS</div>
-                    <div className="text-xs text-muted-foreground truncate w-32">Frontend tooling...</div>
-                  </div>
-                </div>
-                <Button variant="secondary" size="sm">Follow</Button>
+                <div className="text-xs text-muted-foreground">Videos added from the Dashboard appear here automatically.</div>
               </div>
 
-              <Button variant="ghost" size="sm" className="w-full text-xs text-muted-foreground">
-                View More Recommendations
-                <ArrowRight size={12} className="ml-2" />
+              <div className="rounded-lg bg-muted/40 p-3">
+                <div className="text-sm font-semibold">{failedVideos} failed</div>
+                <div className="text-xs text-muted-foreground">Issues are surfaced with the same status treatment used on playlists.</div>
+              </div>
+
+              <div className="rounded-lg border border-dashed border-border bg-muted/20 p-4 text-sm text-muted-foreground">
+                <div className="font-medium text-foreground">Folder layout</div>
+                <div className="mt-2 space-y-1 font-mono text-xs break-all">
+                  <div>media_root / Channels / &lt;channel folder&gt;</div>
+                  <div>media_root / Playlists / &lt;playlist folder&gt;</div>
+                </div>
+              </div>
+
+              <Button variant="secondary" className="w-full" onClick={() => navigate("/settings")}>
+                <RefreshCcw size={16} className="mr-2" />
+                Adjust media root
               </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border/60 bg-card/80 backdrop-blur">
+            <CardHeader>
+              <CardTitle>How channels are created</CardTitle>
+              <CardDescription>These steps match the playlist flow so the UI feels consistent.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm text-muted-foreground">
+              <p>1. Paste a YouTube URL on the Dashboard.</p>
+              <p>2. The app detects the channel and stores videos in the channel folder.</p>
+              <p>3. Changing the media root keeps folder paths and downloads aligned.</p>
             </CardContent>
           </Card>
         </div>
