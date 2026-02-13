@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.models import AppSetting, Author, Playlist
 from app.schemas import AppSettingsRead, AppSettingsSyncRead, AppSettingsSyncResponse
 from app.services.library import (
+    LibraryRescanResult,
     VIDEO_FILE_EXTENSIONS,
     relink_author_videos,
     rescan_library,
@@ -96,16 +97,18 @@ def update_media_root(db: Session, media_root: str) -> AppSettingsRead:
 def _align_folder_paths(db: Session, media_root: str) -> None:
     playlists = db.scalars(select(Playlist)).all()
     authors = db.scalars(select(Author)).all()
+    playlists_root = Path(media_root).joinpath(PLAYLISTS_ROOT_FOLDER)
+    authors_root = Path(media_root).joinpath(AUTHORS_ROOT_FOLDER)
 
     for playlist in playlists:
-        playlist.folder_path = str(
-            Path(media_root).joinpath(PLAYLISTS_ROOT_FOLDER, playlist.folder_name)
-        )
+        folder_path = playlists_root.joinpath(playlist.folder_name)
+        folder_path.mkdir(parents=True, exist_ok=True)
+        playlist.folder_path = str(folder_path)
 
     for author in authors:
-        author.folder_path = str(
-            Path(media_root).joinpath(AUTHORS_ROOT_FOLDER, author.folder_name)
-        )
+        folder_path = authors_root.joinpath(author.folder_name)
+        folder_path.mkdir(parents=True, exist_ok=True)
+        author.folder_path = str(folder_path)
 
     db.flush()
 
@@ -143,7 +146,26 @@ def _count_video_files(folder_path: Path) -> int:
     )
 
 
-def _relink_author_library(db: Session) -> None:
-    for author in db.scalars(select(Author).order_by(Author.created_at.asc())).all():
-        relink_author_videos(db, author)
+def _relink_author_library(db: Session) -> LibraryRescanResult:
+    authors = db.scalars(select(Author).order_by(Author.created_at.asc())).all()
+    files_scanned = 0
+    relinked_videos = 0
+    missing_videos = 0
+    unchanged_videos = 0
+
+    for author in authors:
+        result = relink_author_videos(db, author)
+        files_scanned += result.files_scanned
+        relinked_videos += result.relinked_videos
+        missing_videos += result.missing_videos
+        unchanged_videos += result.unchanged_videos
+
     db.commit()
+    return LibraryRescanResult(
+        playlists_scanned=len(authors),
+        files_scanned=files_scanned,
+        relinked_videos=relinked_videos,
+        missing_videos=missing_videos,
+        unchanged_videos=unchanged_videos,
+        unmatched_local_files=[],
+    )
