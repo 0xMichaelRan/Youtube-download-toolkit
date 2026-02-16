@@ -4,7 +4,7 @@ import { CheckCircle2, Clock3, Edit3, FolderCog, FolderOpen, RefreshCcw, Save, T
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
-import { pickSettingsFolder } from "../../api/client";
+import { openSettingsFolder, pickSettingsFolder } from "../../api/client";
 import { useSettings, useSettingsSync, useSyncSettings, useUpdateSettings } from "./use-settings";
 
 export function SettingsPage() {
@@ -21,15 +21,15 @@ export function SettingsPage() {
     }
   }, [isEditingMediaRoot, settingsQuery.data]);
 
-  const previewPaths = useMemo(() => {
+  const previewFolders = useMemo(() => {
     const trimmed = mediaRoot.trim();
     if (!trimmed) {
       return [];
     }
 
     return [
-      `${trimmed}/Playlists`,
-      `${trimmed}/Channels`,
+      { key: "playlists", label: "Playlists", path: `${trimmed}/Playlists` },
+      { key: "channels", label: "Channels", path: `${trimmed}/Channels` },
     ];
   }, [mediaRoot]);
 
@@ -56,6 +56,10 @@ export function SettingsPage() {
     }
   }
 
+  async function handleOpenFolder(folderName: "playlists" | "channels") {
+    await openSettingsFolder(folderName);
+  }
+
   function handleEditMediaRoot() {
     setMediaRoot(currentMediaRoot);
     setIsEditingMediaRoot(true);
@@ -70,39 +74,34 @@ export function SettingsPage() {
   const hasChanges = mediaRoot.trim() !== currentMediaRoot.trim();
   const isSavingMediaRoot = updateSettingsMutation.isPending || syncSettingsMutation.isPending;
   const mediaRootUpdatedAt = settingsQuery.data?.updated_at ?? null;
-  const lastSyncedAt = syncStats?.last_synced_at ?? null;
-  const isSyncing = syncSettingsMutation.isPending;
-  const isDirty = isEditingMediaRoot && hasChanges;
+  const syncStatsDisplay = syncSettingsMutation.data ?? syncStats;
+  const lastSyncedAt = syncSettingsMutation.data?.last_synced_at ?? syncStats?.last_synced_at ?? null;
   const syncStatCards = [
     {
       label: "Playlists present",
-      value: syncStats?.playlists_present ?? 0,
+      value: syncStatsDisplay?.playlists_present ?? 0,
       icon: FolderSearch,
-      tone: "normal",
       warning: false,
       description: "Playlists found under the media root.",
     },
     {
       label: "Channels present",
-      value: syncStats?.channels_present ?? 0,
+      value: syncStatsDisplay?.channels_present ?? 0,
       icon: FolderOpenDot,
-      tone: "normal",
       warning: false,
       description: "Channel folders found under the media root.",
     },
     {
       label: "Videos present",
-      value: syncStats?.videos_present ?? 0,
+      value: syncStatsDisplay?.videos_present ?? 0,
       icon: CheckCircle2,
-      tone: "normal",
       warning: false,
       description: "Video files detected in Playlists and Channels.",
     },
     {
       label: "Missing videos",
-      value: syncSettingsMutation.data?.missing_videos ?? 0,
+      value: 0,
       icon: TriangleAlert,
-      tone: "warning",
       warning: true,
       description: "Files that could not be matched in the current media root.",
     },
@@ -155,15 +154,6 @@ export function SettingsPage() {
               <div className="text-xs uppercase tracking-wide text-muted-foreground">Last synced</div>
               <div className="mt-2 text-sm">{formatTimestamp(lastSyncedAt)}</div>
             </div>
-            <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">Status</div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Badge variant={isEditingMediaRoot ? (isDirty ? "warning" : "secondary") : "success"}>
-                  {isEditingMediaRoot ? (isDirty ? "Unsaved changes" : "Editing") : "Preview"}
-                </Badge>
-                <Badge variant={isSyncing ? "warning" : "success"}>{isSyncing ? "Syncing" : "Ready"}</Badge>
-              </div>
-            </div>
           </div>
         </CardContent>
       </Card>
@@ -174,24 +164,28 @@ export function SettingsPage() {
             <FolderCog className="h-5 w-5 text-primary" />
             Media root
           </CardTitle>
-          <CardDescription>
-            Preview the current folder layout by default. Edit to change the root, then save to sync the library and refresh local paths.
-          </CardDescription>
+          <CardDescription>Edit the root, then save to sync the library and refresh local paths.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="rounded-lg border border-border/60 bg-muted/20 p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="space-y-1">
-                <div className="text-sm font-medium text-muted-foreground">
-                  {isEditingMediaRoot ? "Media root path" : "Preview"}
-                </div>
                 {!isEditingMediaRoot ? (
-                  previewPaths.length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {previewPaths.map((path) => (
-                        <Badge key={path} variant="outline" className="font-mono text-[11px]">
-                          {path}
-                        </Badge>
+                  previewFolders.length > 0 ? (
+                    <div className="space-y-3">
+                      {previewFolders.map((folder) => (
+                        <div key={folder.key} className="flex flex-col gap-3 rounded-lg border border-border/60 bg-background/60 p-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="space-y-1">
+                            <Badge variant="outline" className="w-fit text-[11px]">
+                              {folder.label}
+                            </Badge>
+                            <div className="font-mono text-sm break-all text-foreground">{folder.path}</div>
+                          </div>
+                          <Button type="button" variant="secondary" onClick={() => handleOpenFolder(folder.key as "playlists" | "channels")} disabled={isSavingMediaRoot}>
+                            <FolderOpen className="mr-2 h-4 w-4" />
+                            Open
+                          </Button>
+                        </div>
                       ))}
                     </div>
                   ) : (

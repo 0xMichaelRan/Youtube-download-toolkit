@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from pathlib import Path
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -15,7 +18,7 @@ from app.services.app_settings import (
     sync_media_root,
     update_media_root,
 )
-from app.services.folder_picker import FolderPickerError, pick_directory
+from app.services.folder_picker import FolderPickerError, open_directory, pick_directory
 
 router = APIRouter()
 
@@ -45,6 +48,22 @@ def pick_app_settings_folder(db: Session = Depends(get_db)) -> AppSettingsPickFo
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
 
     return AppSettingsPickFolderResponse(selected_path=selected_path)
+
+
+@router.post("/open-folder/{folder_name}", status_code=status.HTTP_204_NO_CONTENT)
+def open_app_settings_folder(
+    folder_name: Literal["playlists", "channels"],
+    db: Session = Depends(get_db),
+) -> Response:
+    media_root = read_settings(db).media_root
+    target_folder = "Playlists" if folder_name == "playlists" else "Channels"
+
+    try:
+        open_directory(str(Path(media_root).joinpath(target_folder)))
+    except FolderPickerError as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/sync", response_model=AppSettingsSyncRead)

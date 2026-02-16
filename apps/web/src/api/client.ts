@@ -287,6 +287,12 @@ export async function pickSettingsFolder(): Promise<AppSettingsPickFolderRespons
   });
 }
 
+export async function openSettingsFolder(folderName: "playlists" | "channels"): Promise<void> {
+  return request<void>(`/settings/open-folder/${folderName}`, {
+    method: "POST",
+  });
+}
+
 export async function fetchSettingsSync(): Promise<SettingsSyncStats> {
   return request<SettingsSyncStats>("/settings/sync");
 }

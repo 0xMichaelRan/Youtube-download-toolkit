@@ -25,6 +25,27 @@ def pick_directory(
     return _pick_directory_linux(initial_path, prompt_text)
 
 
+def open_directory(folder_path: str) -> None:
+    resolved_path = Path(folder_path).expanduser().resolve()
+    if not resolved_path.exists() or not resolved_path.is_dir():
+        raise FolderPickerError("Folder does not exist")
+
+    system = platform.system()
+    if system == "Darwin":
+        command = ["open", str(resolved_path)]
+    elif system == "Windows":
+        command = ["explorer", str(resolved_path)]
+    else:
+        command = ["xdg-open", str(resolved_path)]
+
+    try:
+        subprocess.run(command, check=True)
+    except FileNotFoundError as exc:
+        raise FolderPickerError("System file explorer is unavailable") from exc
+    except subprocess.CalledProcessError as exc:
+        raise FolderPickerError("Failed to open folder") from exc
+
+
 def _pick_directory_macos(initial_path: str | None, prompt_text: str) -> str | None:
     script_lines = [f'set promptText to "{_escape_applescript_text(prompt_text)}"']
     if initial_path:
