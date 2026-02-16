@@ -126,6 +126,7 @@ export type AuthorVideoListResponse = {
 
 export type AppSettings = {
   media_root: string;
+  updated_at: string | null;
 };
 
 export type UpdateAppSettingsInput = {
@@ -140,6 +141,7 @@ export type SettingsSyncStats = {
   playlists_present: number;
   channels_present: number;
   videos_present: number;
+  last_synced_at: string | null;
 };
 
 export type SettingsSyncResponse = SettingsSyncStats & {

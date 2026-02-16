@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from pathlib import Path
 
 from sqlalchemy import select
@@ -31,23 +32,30 @@ def get_media_root(db: Session | None = None) -> str:
 
 
 def read_settings(db: Session | None = None) -> AppSettingsRead:
-    return AppSettingsRead(media_root=get_media_root(db))
+    media_root = get_media_root(db)
+    updated_at = None
+    if db is not None:
+        setting = db.get(AppSetting, MEDIA_ROOT_SETTING_NAME)
+        updated_at = setting.updated_at if setting is not None else None
+
+    return AppSettingsRead(media_root=media_root, updated_at=updated_at)
 
 
 def read_sync_stats(db: Session | None = None) -> AppSettingsSyncRead:
     media_root = get_media_root(db)
-    return _collect_media_root_stats(media_root)
+    return _collect_media_root_stats(media_root, last_synced_at=_read_last_synced_at(db))
 
 
 def sync_media_root(db: Session) -> AppSettingsSyncResponse:
     media_root = get_media_root(db)
 
     _align_folder_paths(db, media_root)
+    _write_last_synced_at(db)
     db.commit()
 
     playlist_result = rescan_library(db)
     author_result = _relink_author_library(db)
-    stats = _collect_media_root_stats(media_root)
+    stats = _collect_media_root_stats(media_root, last_synced_at=_read_last_synced_at(db))
 
     return AppSettingsSyncResponse(
         **stats.model_dump(),
@@ -99,7 +107,10 @@ def _align_record_folder_paths(
         record.folder_path = str(folder_path)
 
 
-def _collect_media_root_stats(media_root: str) -> AppSettingsSyncRead:
+def _collect_media_root_stats(
+    media_root: str,
+    last_synced_at: datetime | None = None,
+) -> AppSettingsSyncRead:
     playlists_root = Path(media_root).joinpath(PLAYLISTS_ROOT_FOLDER)
     channels_root = Path(media_root).joinpath(AUTHORS_ROOT_FOLDER)
 
@@ -111,7 +122,31 @@ def _collect_media_root_stats(media_root: str) -> AppSettingsSyncRead:
         playlists_present=playlists_present,
         channels_present=channels_present,
         videos_present=videos_present,
+        last_synced_at=last_synced_at,
     )
+
+
+def _read_last_synced_at(db: Session | None) -> datetime | None:
+    if db is None:
+        return None
+
+    setting = db.get(AppSetting, "media_root_last_synced_at")
+    if setting is None or not setting.value.strip():
+        return None
+
+    try:
+        return datetime.fromisoformat(setting.value.strip())
+    except ValueError:
+        return None
+
+
+def _write_last_synced_at(db: Session) -> None:
+    now = datetime.now(timezone.utc).isoformat()
+    setting = db.get(AppSetting, "media_root_last_synced_at")
+    if setting is None:
+        db.add(AppSetting(name="media_root_last_synced_at", value=now))
+    else:
+        setting.value = now
 
 
 def _count_child_directories(folder_path: Path) -> int:

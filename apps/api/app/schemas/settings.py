@@ -1,8 +1,11 @@
+from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 
 class AppSettingsRead(BaseModel):
     media_root: str
+    updated_at: datetime | None = None
 
 
 class AppSettingsUpdate(BaseModel):
@@ -17,6 +20,7 @@ class AppSettingsSyncRead(BaseModel):
     playlists_present: int
     channels_present: int
     videos_present: int
+    last_synced_at: datetime | None = None
 
 
 class AppSettingsSyncResponse(AppSettingsSyncRead):
