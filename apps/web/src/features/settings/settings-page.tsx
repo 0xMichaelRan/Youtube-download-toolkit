@@ -31,7 +31,6 @@ export function SettingsPage() {
   }, [mediaRoot]);
 
   const syncStats = syncStatsQuery.data;
-  const currentSyncRoot = syncStats?.media_root ?? settingsQuery.data?.media_root ?? "";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -161,9 +160,11 @@ export function SettingsPage() {
               <div className="text-xs uppercase tracking-wide text-muted-foreground">Videos present</div>
               <div className="mt-2 text-2xl font-bold">{syncStatsQuery.isLoading ? "..." : syncStats?.videos_present ?? 0}</div>
             </div>
-            <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">Current root</div>
-              <div className="mt-2 truncate text-sm font-medium">{currentSyncRoot || "Not loaded"}</div>
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">
+              <div className="text-xs uppercase tracking-wide text-amber-700">Missing videos</div>
+              <div className="mt-2 text-2xl font-bold text-amber-700">
+                {syncSettingsMutation.data ? syncSettingsMutation.data.missing_videos : syncStatsQuery.isLoading ? "..." : 0}
+              </div>
             </div>
           </div>
 
