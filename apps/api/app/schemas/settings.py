@@ -10,7 +10,6 @@ class AppSettingsUpdate(BaseModel):
 
 
 class AppSettingsSyncRead(BaseModel):
-    media_root: str
     playlists_present: int
     channels_present: int
     videos_present: int

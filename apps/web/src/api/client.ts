@@ -133,7 +133,6 @@ export type UpdateAppSettingsInput = {
 };
 
 export type SettingsSyncStats = {
-  media_root: string;
   playlists_present: number;
   channels_present: number;
   videos_present: number;

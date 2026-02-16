@@ -45,6 +45,28 @@ export function SettingsPage() {
 
   const currentMediaRoot = settingsQuery.data?.media_root ?? "";
   const hasChanges = mediaRoot.trim() !== currentMediaRoot.trim();
+  const syncStatCards = [
+    {
+      label: "Playlists present",
+      value: syncStats?.playlists_present ?? 0,
+      warning: false,
+    },
+    {
+      label: "Channels present",
+      value: syncStats?.channels_present ?? 0,
+      warning: false,
+    },
+    {
+      label: "Videos present",
+      value: syncStats?.videos_present ?? 0,
+      warning: false,
+    },
+    {
+      label: "Missing videos",
+      value: syncSettingsMutation.data?.missing_videos ?? 0,
+      warning: true,
+    },
+  ];
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -148,31 +170,32 @@ export function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">Playlists present</div>
-              <div className="mt-2 text-2xl font-bold">{syncStatsQuery.isLoading ? "..." : syncStats?.playlists_present ?? 0}</div>
-            </div>
-            <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">Channels present</div>
-              <div className="mt-2 text-2xl font-bold">{syncStatsQuery.isLoading ? "..." : syncStats?.channels_present ?? 0}</div>
-            </div>
-            <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">Videos present</div>
-              <div className="mt-2 text-2xl font-bold">{syncStatsQuery.isLoading ? "..." : syncStats?.videos_present ?? 0}</div>
-            </div>
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">
-              <div className="text-xs uppercase tracking-wide text-amber-700">Missing videos</div>
-              <div className="mt-2 text-2xl font-bold text-amber-700">
-                {syncSettingsMutation.data ? syncSettingsMutation.data.missing_videos : syncStatsQuery.isLoading ? "..." : 0}
+            {syncStatCards.map((card) => (
+              <div
+                key={card.label}
+                className={card.warning ? "rounded-lg border border-amber-500/30 bg-amber-500/10 p-4" : "rounded-lg border border-border/60 bg-muted/30 p-4"}
+              >
+                <div className={card.warning ? "text-xs uppercase tracking-wide text-amber-700" : "text-xs uppercase tracking-wide text-muted-foreground"}>
+                  {card.label}
+                </div>
+                <div className={card.warning ? "mt-2 text-2xl font-bold text-amber-700" : "mt-2 text-2xl font-bold"}>
+                  {card.warning
+                    ? syncSettingsMutation.data
+                      ? syncSettingsMutation.data.missing_videos
+                      : "—"
+                    : syncStatsQuery.isLoading
+                      ? "..."
+                      : card.value}
+                </div>
               </div>
-            </div>
+            ))}
           </div>
 
           <div className="flex flex-col gap-3 rounded-lg border border-dashed border-border bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="text-sm text-muted-foreground">
               {syncSettingsMutation.data ? (
                 <span>
-                  Matched <span className="font-medium text-foreground">{syncSettingsMutation.data.matched_videos}</span> videos, with <span className="font-medium text-foreground">{syncSettingsMutation.data.missing_videos}</span> missing.
+                  Matched <span className="font-medium text-foreground">{syncSettingsMutation.data.matched_videos}</span> videos and relinked <span className="font-medium text-foreground">{syncSettingsMutation.data.relinked_videos}</span> files.
                 </span>
               ) : (
                 <span>

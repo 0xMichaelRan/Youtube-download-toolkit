@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
 
 from sqlalchemy import select
@@ -21,13 +20,6 @@ PLAYLISTS_ROOT_FOLDER = "Playlists"
 AUTHORS_ROOT_FOLDER = "Channels"
 
 
-@dataclass
-class MediaRootStats:
-    playlists_present: int
-    channels_present: int
-    videos_present: int
-
-
 def get_media_root(db: Session | None = None) -> str:
     if db is None:
         return settings.resolved_media_root()
@@ -44,13 +36,7 @@ def read_settings(db: Session | None = None) -> AppSettingsRead:
 
 def read_sync_stats(db: Session | None = None) -> AppSettingsSyncRead:
     media_root = get_media_root(db)
-    stats = _collect_media_root_stats(media_root)
-    return AppSettingsSyncRead(
-        media_root=media_root,
-        playlists_present=stats.playlists_present,
-        channels_present=stats.channels_present,
-        videos_present=stats.videos_present,
-    )
+    return _collect_media_root_stats(media_root)
 
 
 def sync_media_root(db: Session) -> AppSettingsSyncResponse:
@@ -64,10 +50,7 @@ def sync_media_root(db: Session) -> AppSettingsSyncResponse:
     stats = _collect_media_root_stats(media_root)
 
     return AppSettingsSyncResponse(
-        media_root=media_root,
-        playlists_present=stats.playlists_present,
-        channels_present=stats.channels_present,
-        videos_present=stats.videos_present,
+        **stats.model_dump(),
         matched_videos=playlist_result.matched_local_videos + author_result.matched_local_videos,
         relinked_videos=playlist_result.relinked_videos + author_result.relinked_videos,
         missing_videos=playlist_result.missing_videos + author_result.missing_videos,
@@ -95,25 +78,28 @@ def update_media_root(db: Session, media_root: str) -> AppSettingsRead:
 
 
 def _align_folder_paths(db: Session, media_root: str) -> None:
-    playlists = db.scalars(select(Playlist)).all()
-    authors = db.scalars(select(Author)).all()
-    playlists_root = Path(media_root).joinpath(PLAYLISTS_ROOT_FOLDER)
-    authors_root = Path(media_root).joinpath(AUTHORS_ROOT_FOLDER)
-
-    for playlist in playlists:
-        folder_path = playlists_root.joinpath(playlist.folder_name)
-        folder_path.mkdir(parents=True, exist_ok=True)
-        playlist.folder_path = str(folder_path)
-
-    for author in authors:
-        folder_path = authors_root.joinpath(author.folder_name)
-        folder_path.mkdir(parents=True, exist_ok=True)
-        author.folder_path = str(folder_path)
+    _align_record_folder_paths(db, media_root, Playlist, PLAYLISTS_ROOT_FOLDER)
+    _align_record_folder_paths(db, media_root, Author, AUTHORS_ROOT_FOLDER)
 
     db.flush()
 
 
-def _collect_media_root_stats(media_root: str) -> MediaRootStats:
+def _align_record_folder_paths(
+    db: Session,
+    media_root: str,
+    model: type[Playlist] | type[Author],
+    root_folder: str,
+) -> None:
+    records = db.scalars(select(model)).all()
+    root_path = Path(media_root).joinpath(root_folder)
+
+    for record in records:
+        folder_path = root_path.joinpath(record.folder_name)
+        folder_path.mkdir(parents=True, exist_ok=True)
+        record.folder_path = str(folder_path)
+
+
+def _collect_media_root_stats(media_root: str) -> AppSettingsSyncRead:
     playlists_root = Path(media_root).joinpath(PLAYLISTS_ROOT_FOLDER)
     channels_root = Path(media_root).joinpath(AUTHORS_ROOT_FOLDER)
 
@@ -121,7 +107,7 @@ def _collect_media_root_stats(media_root: str) -> MediaRootStats:
     channels_present = _count_child_directories(channels_root)
     videos_present = _count_video_files(playlists_root) + _count_video_files(channels_root)
 
-    return MediaRootStats(
+    return AppSettingsSyncRead(
         playlists_present=playlists_present,
         channels_present=channels_present,
         videos_present=videos_present,
