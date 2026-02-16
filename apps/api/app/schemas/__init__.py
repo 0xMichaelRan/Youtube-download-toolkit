@@ -4,6 +4,7 @@ from app.schemas.activity import ActivityRead
 from app.schemas.library import LibraryRescanResponse
 from app.schemas.settings import (
     AppSettingsRead,
+    AppSettingsPickFolderResponse,
     AppSettingsSyncRead,
     AppSettingsSyncResponse,
     AppSettingsUpdate,
@@ -20,6 +21,7 @@ __all__ = [
     "ActivityRead",
     "LibraryRescanResponse",
     "AppSettingsRead",
+    "AppSettingsPickFolderResponse",
     "AppSettingsSyncRead",
     "AppSettingsSyncResponse",
     "AppSettingsUpdate",

@@ -1,8 +1,9 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { FolderCog, RefreshCcw, Save } from "lucide-react";
+import { Edit3, FolderCog, FolderOpen, RefreshCcw, Save } from "lucide-react";
 
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { pickSettingsFolder } from "../../api/client";
 import { useSettings, useSettingsSync, useSyncSettings, useUpdateSettings } from "./use-settings";
 
 export function SettingsPage() {
@@ -11,12 +12,13 @@ export function SettingsPage() {
   const updateSettingsMutation = useUpdateSettings();
   const syncSettingsMutation = useSyncSettings();
   const [mediaRoot, setMediaRoot] = useState("");
+  const [isEditingMediaRoot, setIsEditingMediaRoot] = useState(false);
 
   useEffect(() => {
-    if (settingsQuery.data) {
+    if (settingsQuery.data && !isEditingMediaRoot) {
       setMediaRoot(settingsQuery.data.media_root);
     }
-  }, [settingsQuery.data]);
+  }, [isEditingMediaRoot, settingsQuery.data]);
 
   const previewPaths = useMemo(() => {
     const trimmed = mediaRoot.trim();
@@ -34,17 +36,39 @@ export function SettingsPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    await updateSettingsMutation.mutateAsync({
+    const updatedSettings = await updateSettingsMutation.mutateAsync({
       media_root: mediaRoot.trim(),
     });
+    await syncSettingsMutation.mutateAsync();
+    setMediaRoot(updatedSettings.media_root);
+    setIsEditingMediaRoot(false);
   }
 
   async function handleSync() {
     await syncSettingsMutation.mutateAsync();
   }
 
+  async function handlePickFolder() {
+    const response = await pickSettingsFolder();
+    if (response.selected_path) {
+      setMediaRoot(response.selected_path);
+    }
+  }
+
+  function handleEditMediaRoot() {
+    setMediaRoot(currentMediaRoot);
+    setIsEditingMediaRoot(true);
+  }
+
+  function handleCancelMediaRootEdit() {
+    setMediaRoot(currentMediaRoot);
+    setIsEditingMediaRoot(false);
+  }
+
   const currentMediaRoot = settingsQuery.data?.media_root ?? "";
   const hasChanges = mediaRoot.trim() !== currentMediaRoot.trim();
+  const hasLoadedMediaRoot = Boolean(currentMediaRoot.trim());
+  const isSavingMediaRoot = updateSettingsMutation.isPending || syncSettingsMutation.isPending;
   const syncStatCards = [
     {
       label: "Playlists present",
@@ -84,69 +108,91 @@ export function SettingsPage() {
             Media root
           </CardTitle>
           <CardDescription>
-            Save only updates the configured root. Move your files to the new destination manually, then use Sync to refresh local paths.
+            Preview the current folder layout by default. Edit to change the root, then save to sync the library and refresh local paths.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form className="space-y-4" onSubmit={handleSubmit}>
-            <div className="space-y-2">
-              <label htmlFor="media-root" className="text-sm font-medium">
-                Media root path
-              </label>
-              <input
-                id="media-root"
-                type="text"
-                value={mediaRoot}
-                onChange={(event) => setMediaRoot(event.target.value)}
-                placeholder="/Users/you/Videos or ./assets"
-                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm outline-none transition-colors focus:ring-2 focus:ring-ring"
-                disabled={settingsQuery.isLoading}
-              />
-              <p className="text-sm text-muted-foreground">
-                {settingsQuery.isLoading
-                  ? "Loading current media root..."
-                  : "Changing this value only saves the new root. Move the folders manually, then click Sync to refresh database paths."}
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-              <div className="font-medium text-foreground">Preview</div>
-              {previewPaths.length > 0 ? (
-                <ul className="mt-2 space-y-1">
-                  {previewPaths.map((path) => (
-                    <li key={path} className="font-mono text-xs break-all">
-                      {path}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-2">Enter a media root to preview the resulting storage paths.</p>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="text-sm text-muted-foreground">
-                {currentMediaRoot ? (
-                  <span>
-                    Current root: <span className="font-medium text-foreground">{currentMediaRoot}</span>
-                  </span>
-                ) : (
-                  <span>Current root is not yet loaded.</span>
-                )}
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="space-y-1">
+                  <div className="text-sm font-medium text-muted-foreground">
+                    {isEditingMediaRoot ? "Media root path" : "Preview"}
+                  </div>
+                  {!isEditingMediaRoot ? (
+                    previewPaths.length > 0 ? (
+                      <ul className="space-y-1">
+                        {previewPaths.map((path) => (
+                          <li key={path} className="font-mono text-sm break-all text-foreground">
+                            {path}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">Choose a media root to preview the derived folders.</p>
+                    )
+                  ) : (
+                    <div className="font-mono text-sm break-all text-foreground">
+                      {mediaRoot.trim() || "No media root selected"}
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" onClick={handleEditMediaRoot} disabled={settingsQuery.isLoading || isSavingMediaRoot}>
+                    <Edit3 className="mr-2 h-4 w-4" />
+                    Edit
+                  </Button>
+                </div>
               </div>
-              <Button type="submit" disabled={settingsQuery.isLoading || updateSettingsMutation.isPending || !mediaRoot.trim() || !hasChanges}>
-                {updateSettingsMutation.isPending ? (
-                  <>
-                    <RefreshCcw className="mr-2 h-4 w-4 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="mr-2 h-4 w-4" />
-                    Save changes
-                  </>
-                )}
-              </Button>
+
+              {isEditingMediaRoot ? (
+                <div className="space-y-2">
+                  <label htmlFor="media-root" className="text-sm font-medium">
+                    Media root path
+                  </label>
+                  <div className="flex flex-col gap-3 sm:flex-row">
+                    <input
+                      id="media-root"
+                      type="text"
+                      value={mediaRoot}
+                      onChange={(event) => setMediaRoot(event.target.value)}
+                      placeholder="/Users/you/Videos or ./assets"
+                      className="h-11 flex-1 rounded-md border border-input bg-background px-3 text-sm outline-none transition-colors focus:ring-2 focus:ring-ring"
+                      disabled={settingsQuery.isLoading || isSavingMediaRoot}
+                    />
+                    <Button type="button" variant="outline" onClick={handlePickFolder} disabled={settingsQuery.isLoading || isSavingMediaRoot}>
+                      <FolderOpen className="mr-2 h-4 w-4" />
+                      Choose folder
+                    </Button>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {settingsQuery.isLoading
+                      ? "Loading current media root..."
+                      : "Changing this value only saves the new root. Move the folders manually, then click Sync to refresh database paths."}
+                  </p>
+                </div>
+              ) : null}
+
+              {isEditingMediaRoot ? (
+                <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+                  <Button type="button" variant="outline" onClick={handleCancelMediaRootEdit} disabled={settingsQuery.isLoading || isSavingMediaRoot}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={settingsQuery.isLoading || isSavingMediaRoot || !mediaRoot.trim() || !hasChanges}>
+                    {updateSettingsMutation.isPending || syncSettingsMutation.isPending ? (
+                      <>
+                        <RefreshCcw className="mr-2 h-4 w-4 animate-spin" />
+                        Saving and syncing...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="mr-2 h-4 w-4" />
+                        Save
+                      </>
+                    )}
+                  </Button>
+                </div>
+              ) : null}
             </div>
           </form>
 

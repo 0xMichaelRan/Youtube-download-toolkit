@@ -9,6 +9,10 @@ class AppSettingsUpdate(BaseModel):
     media_root: str = Field(min_length=1)
 
 
+class AppSettingsPickFolderResponse(BaseModel):
+    selected_path: str | None
+
+
 class AppSettingsSyncRead(BaseModel):
     playlists_present: int
     channels_present: int

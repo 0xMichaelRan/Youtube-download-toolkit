@@ -132,6 +132,10 @@ export type UpdateAppSettingsInput = {
   media_root: string;
 };
 
+export type AppSettingsPickFolderResponse = {
+  selected_path: string | null;
+};
+
 export type SettingsSyncStats = {
   playlists_present: number;
   channels_present: number;
@@ -272,6 +276,12 @@ export async function updateSettings(
   return request<AppSettings>("/settings", {
     method: "PUT",
     body: JSON.stringify(input),
+  });
+}
+
+export async function pickSettingsFolder(): Promise<AppSettingsPickFolderResponse> {
+  return request<AppSettingsPickFolderResponse>("/settings/pick-folder", {
+    method: "POST",
   });
 }
 

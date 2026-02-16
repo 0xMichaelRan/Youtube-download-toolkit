@@ -13,17 +13,20 @@ def is_running_in_docker() -> bool:
     return os.path.exists("/.dockerenv")
 
 
-def pick_directory(initial_path: str | None = None) -> str | None:
+def pick_directory(
+    initial_path: str | None = None,
+    prompt_text: str = "Select folder",
+) -> str | None:
     system = platform.system()
     if system == "Darwin":
-        return _pick_directory_macos(initial_path)
+        return _pick_directory_macos(initial_path, prompt_text)
     if system == "Windows":
-        return _pick_directory_windows(initial_path)
-    return _pick_directory_linux(initial_path)
+        return _pick_directory_windows(initial_path, prompt_text)
+    return _pick_directory_linux(initial_path, prompt_text)
 
 
-def _pick_directory_macos(initial_path: str | None) -> str | None:
-    script_lines = ['set promptText to "Select playlist download folder"']
+def _pick_directory_macos(initial_path: str | None, prompt_text: str) -> str | None:
+    script_lines = [f'set promptText to "{_escape_applescript_text(prompt_text)}"']
     if initial_path:
         script_lines.append(
             f'set defaultFolder to POSIX file "{_escape_applescript_text(initial_path)}"'
@@ -51,7 +54,7 @@ def _pick_directory_macos(initial_path: str | None) -> str | None:
     return _normalize_selected_path(selected)
 
 
-def _pick_directory_windows(initial_path: str | None) -> str | None:
+def _pick_directory_windows(initial_path: str | None, prompt_text: str) -> str | None:
     initial_literal = (
         _escape_powershell_single_quote(initial_path) if initial_path else None
     )
@@ -67,7 +70,7 @@ def _pick_directory_windows(initial_path: str | None) -> str | None:
     script = (
         "Add-Type -AssemblyName System.Windows.Forms\n"
         "$dialog = New-Object System.Windows.Forms.FolderBrowserDialog\n"
-        '$dialog.Description = "Select playlist download folder"\n'
+        f'$dialog.Description = "{_escape_powershell_double_quote(prompt_text)}"\n'
         "$dialog.ShowNewFolderButton = $true\n"
         f"{initial_block}"
         "if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {\n"
@@ -92,7 +95,7 @@ def _pick_directory_windows(initial_path: str | None) -> str | None:
     return _normalize_selected_path(selected)
 
 
-def _pick_directory_linux(initial_path: str | None) -> str | None:
+def _pick_directory_linux(initial_path: str | None, prompt_text: str) -> str | None:
     commands: list[list[str]] = []
     if initial_path:
         commands.append(
@@ -103,7 +106,7 @@ def _pick_directory_linux(initial_path: str | None) -> str | None:
                 "--filename",
                 f"{str(Path(initial_path).expanduser())}/",
                 "--title",
-                "Select playlist download folder",
+                prompt_text,
             ]
         )
         commands.append(
@@ -112,7 +115,7 @@ def _pick_directory_linux(initial_path: str | None) -> str | None:
                 "--getexistingdirectory",
                 str(Path(initial_path).expanduser()),
                 "--title",
-                "Select playlist download folder",
+                prompt_text,
             ]
         )
     else:
@@ -122,10 +125,10 @@ def _pick_directory_linux(initial_path: str | None) -> str | None:
                 "--file-selection",
                 "--directory",
                 "--title",
-                "Select playlist download folder",
+                prompt_text,
             ]
         )
-        commands.append(["kdialog", "--getexistingdirectory", "."])
+        commands.append(["kdialog", "--getexistingdirectory", ".", "--title", prompt_text])
 
     for command in commands:
         try:
@@ -166,3 +169,7 @@ def _escape_applescript_text(value: str) -> str:
 
 def _escape_powershell_single_quote(value: str) -> str:
     return value.replace("'", "''")
+
+
+def _escape_powershell_double_quote(value: str) -> str:
+    return value.replace("`", "``").replace('"', '`"')
