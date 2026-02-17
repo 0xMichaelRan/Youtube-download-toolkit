@@ -82,28 +82,24 @@ export function SettingsPage() {
       value: syncStatsDisplay?.playlists_present ?? 0,
       icon: FolderSearch,
       warning: false,
-      description: "Playlists found under the media root.",
     },
     {
       label: "Channels present",
       value: syncStatsDisplay?.channels_present ?? 0,
       icon: FolderOpenDot,
       warning: false,
-      description: "Channel folders found under the media root.",
     },
     {
       label: "Videos present",
       value: syncStatsDisplay?.videos_present ?? 0,
       icon: CheckCircle2,
       warning: false,
-      description: "Video files detected in Playlists and Channels.",
     },
     {
       label: "Missing videos",
       value: 0,
       icon: TriangleAlert,
       warning: true,
-      description: "Files that could not be matched in the current media root.",
     },
   ];
 
@@ -131,32 +127,6 @@ export function SettingsPage() {
           Configure the media root used for playlist and channel downloads, then sync the library after you move files manually.
         </p>
       </div>
-
-      <Card className="border-border/60 bg-card/80 backdrop-blur">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Clock3 className="h-5 w-5 text-primary" />
-            Current state
-          </CardTitle>
-          <CardDescription>Quick overview of the configured media root and the latest sync state.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">Media root</div>
-              <div className="mt-2 font-mono text-sm break-all">{currentMediaRoot || "Not configured yet"}</div>
-            </div>
-            <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">Last updated</div>
-              <div className="mt-2 text-sm">{formatTimestamp(mediaRootUpdatedAt)}</div>
-            </div>
-            <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">Last synced</div>
-              <div className="mt-2 text-sm">{formatTimestamp(lastSyncedAt)}</div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
       <Card className="border-border/60 bg-card/80 backdrop-blur">
         <CardHeader>
@@ -300,7 +270,6 @@ export function SettingsPage() {
                     </div>
                     <Icon className={card.warning ? "h-5 w-5 text-amber-700" : "h-5 w-5 text-primary"} />
                   </div>
-                  <p className={card.warning ? "mt-3 text-sm text-amber-700/80" : "mt-3 text-sm text-muted-foreground"}>{card.description}</p>
                 </div>
               );
             })}
