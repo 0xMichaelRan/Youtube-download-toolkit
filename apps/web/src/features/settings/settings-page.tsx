@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Edit3, FolderCog, FolderOpen, RefreshCcw, Save, TriangleAlert, FolderOpenDot, FolderSearch } from "lucide-react";
+import { CheckCircle2, Clock3, Edit3, FolderCog, FolderOpen, RefreshCcw, Save, TriangleAlert, FolderOpenDot, FolderSearch } from "lucide-react";
 
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
@@ -34,22 +34,19 @@ export function SettingsPage() {
   }, [mediaRoot]);
 
   const syncStats = syncStatsQuery.data;
-  const [lastSyncedAtDisplay, setLastSyncedAtDisplay] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const updatedSettings = await updateSettingsMutation.mutateAsync({
       media_root: mediaRoot.trim(),
     });
-    const syncedSettings = await syncSettingsMutation.mutateAsync();
-    setLastSyncedAtDisplay(syncedSettings.last_synced_at ?? new Date().toISOString());
+    await syncSettingsMutation.mutateAsync();
     setMediaRoot(updatedSettings.media_root);
     setIsEditingMediaRoot(false);
   }
 
   async function handleSync() {
-    const syncedSettings = await syncSettingsMutation.mutateAsync();
-    setLastSyncedAtDisplay(syncedSettings.last_synced_at ?? new Date().toISOString());
+    await syncSettingsMutation.mutateAsync();
   }
 
   async function handlePickFolder() {
@@ -76,32 +73,33 @@ export function SettingsPage() {
   const currentMediaRoot = settingsQuery.data?.media_root ?? "";
   const hasChanges = mediaRoot.trim() !== currentMediaRoot.trim();
   const isSavingMediaRoot = updateSettingsMutation.isPending || syncSettingsMutation.isPending;
+  const mediaRootUpdatedAt = settingsQuery.data?.updated_at ?? null;
   const syncStatsDisplay = syncSettingsMutation.data ?? syncStats;
-  const lastSyncedAt = syncSettingsMutation.data?.last_synced_at ?? lastSyncedAtDisplay ?? syncStats?.last_synced_at ?? null;
+  const lastSyncedAt = syncSettingsMutation.data?.last_synced_at ?? syncStats?.last_synced_at ?? null;
   const syncStatCards = [
     {
-      label: "Playlists",
+      label: "Playlists present",
       value: syncStatsDisplay?.playlists_present ?? 0,
       icon: FolderSearch,
-      tone: "neutral",
+      warning: false,
     },
     {
-      label: "Channels",
+      label: "Channels present",
       value: syncStatsDisplay?.channels_present ?? 0,
       icon: FolderOpenDot,
-      tone: "neutral",
+      warning: false,
     },
     {
       label: "Videos present",
       value: syncStatsDisplay?.videos_present ?? 0,
       icon: CheckCircle2,
-      tone: "healthy",
+      warning: false,
     },
     {
       label: "Missing videos",
       value: 0,
       icon: TriangleAlert,
-      tone: "warning",
+      warning: true,
     },
   ];
 
@@ -117,7 +115,7 @@ export function SettingsPage() {
 
     return new Intl.DateTimeFormat(undefined, {
       dateStyle: "medium",
-      timeStyle: "medium",
+      timeStyle: "short",
     }).format(date);
   }
 
@@ -242,65 +240,52 @@ export function SettingsPage() {
             <RefreshCcw className="h-5 w-5 text-primary" />
             Sync
           </CardTitle>
-          <CardDescription>Scan the current media root, refresh DB paths, and relink videos to local files.</CardDescription>
+          <CardDescription>
+            Scan the current media root, refresh DB paths, and relink videos to local files. This is the step to run after moving folders manually.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {syncStatCards.map((card) => {
               const Icon = card.icon;
-              const value = card.tone === "warning"
+              const value = card.warning
                 ? syncSettingsMutation.data?.missing_videos ?? "—"
                 : syncStatsQuery.isLoading
                   ? "..."
                   : card.value;
 
-              const cardClassName =
-                card.tone === "warning"
-                  ? "rounded-xl border border-amber-500/30 bg-amber-500/10 p-4"
-                  : card.tone === "healthy"
-                    ? "rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4"
-                    : "rounded-xl border border-border/60 bg-muted/30 p-4";
-
-              const labelClassName =
-                card.tone === "warning"
-                  ? "text-xs uppercase tracking-wide text-amber-700"
-                  : card.tone === "healthy"
-                    ? "text-xs uppercase tracking-wide text-emerald-700"
-                    : "text-xs uppercase tracking-wide text-muted-foreground";
-
-              const valueClassName =
-                card.tone === "warning"
-                  ? "mt-2 text-2xl font-bold text-amber-700"
-                  : card.tone === "healthy"
-                    ? "mt-2 text-2xl font-bold text-emerald-700"
-                    : "mt-2 text-2xl font-bold";
-
-              const iconClassName =
-                card.tone === "warning"
-                  ? "h-5 w-5 text-amber-700"
-                  : card.tone === "healthy"
-                    ? "h-5 w-5 text-emerald-700"
-                    : "h-5 w-5 text-primary";
-
               return (
                 <div
                   key={card.label}
-                  className={cardClassName}
+                  className={card.warning ? "rounded-lg border border-amber-500/30 bg-amber-500/10 p-4" : "rounded-lg border border-border/60 bg-muted/30 p-4"}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className={labelClassName}>{card.label}</div>
-                      <div className={valueClassName}>{value}</div>
+                      <div className={card.warning ? "text-xs uppercase tracking-wide text-amber-700" : "text-xs uppercase tracking-wide text-muted-foreground"}>
+                        {card.label}
+                      </div>
+                      <div className={card.warning ? "mt-2 text-2xl font-bold text-amber-700" : "mt-2 text-2xl font-bold"}>{value}</div>
                     </div>
-                    <Icon className={iconClassName} />
+                    <Icon className={card.warning ? "h-5 w-5 text-amber-700" : "h-5 w-5 text-primary"} />
                   </div>
                 </div>
               );
             })}
           </div>
 
-          <div className="space-y-3 rounded-xl border border-dashed border-border bg-muted/20 p-4">
+          <div className="space-y-3 rounded-lg border border-dashed border-border bg-muted/20 p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-sm text-muted-foreground">
+                {syncSettingsMutation.data ? (
+                  <span>
+                    Matched <span className="font-medium text-foreground">{syncSettingsMutation.data.matched_videos}</span> videos and relinked <span className="font-medium text-foreground">{syncSettingsMutation.data.relinked_videos}</span> files.
+                  </span>
+                ) : (
+                  <span>
+                    Sync updates playlist and channel DB paths, then marks which videos are linked or missing in the current media root.
+                  </span>
+                )}
+              </div>
               <Button onClick={handleSync} disabled={syncSettingsMutation.isPending || syncStatsQuery.isLoading || isSavingMediaRoot} variant="secondary">
                 {syncSettingsMutation.isPending ? (
                   <>
@@ -314,10 +299,6 @@ export function SettingsPage() {
                   </>
                 )}
               </Button>
-
-              <div className="text-sm text-muted-foreground sm:text-right">
-                Last synced <span className="font-medium text-foreground">{formatTimestamp(lastSyncedAt)}</span>
-              </div>
             </div>
 
             {syncSettingsMutation.isPending ? (
@@ -327,7 +308,7 @@ export function SettingsPage() {
             ) : null}
 
             {syncSettingsMutation.data ? (
-              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm">
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">
                 <div className="flex items-center gap-2 font-medium text-foreground">
                   <RefreshCcw className="h-4 w-4 text-primary" />
                   Sync complete
@@ -341,6 +322,9 @@ export function SettingsPage() {
               </div>
             ) : null}
 
+            <div className="text-sm text-muted-foreground">
+              Last synced: <span className="font-medium text-foreground">{formatTimestamp(lastSyncedAt)}</span>
+            </div>
           </div>
 
           {syncSettingsMutation.isError ? (
