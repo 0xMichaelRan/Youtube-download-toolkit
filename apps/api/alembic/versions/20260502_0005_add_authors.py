@@ -21,8 +21,18 @@ def upgrade() -> None:
         sa.Column("folder_path", sa.Text(), nullable=False),
         sa.Column("active", sa.Boolean(), server_default="true", nullable=False),
         sa.Column("last_downloaded_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.Column(
+            "updated_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("source_url"),
     )
@@ -42,14 +52,36 @@ def upgrade() -> None:
         sa.Column("downloaded", sa.Boolean(), server_default="false", nullable=False),
         sa.Column("download_error", sa.Text(), nullable=True),
         sa.Column("downloaded_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("metadata_json", postgresql.JSONB(astext_type=sa.Text()), server_default=sa.text("'{}'::jsonb"), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column(
+            "metadata_json",
+            postgresql.JSONB(astext_type=sa.Text()),
+            server_default=sa.text("'{}'::jsonb"),
+            nullable=False,
+        ),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.Column(
+            "updated_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
         sa.ForeignKeyConstraint(["author_id"], ["authors.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("author_id", "video_id", name="uq_author_videos_author_video_id"),
+        sa.UniqueConstraint(
+            "author_id", "video_id", name="uq_author_videos_author_video_id"
+        ),
     )
-    op.create_index(op.f("ix_author_videos_downloaded"), "author_videos", ["downloaded"], unique=False)
+    op.create_index(
+        op.f("ix_author_videos_downloaded"),
+        "author_videos",
+        ["downloaded"],
+        unique=False,
+    )
 
 
 def downgrade() -> None:

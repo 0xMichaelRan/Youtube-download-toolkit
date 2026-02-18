@@ -6,6 +6,7 @@ import subprocess
 # Ensure the app directory is in the path
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
+
 def run_migrations():
     print("Checking for pending migrations...")
     try:
@@ -13,6 +14,7 @@ def run_migrations():
         subprocess.run(["alembic", "upgrade", "head"], check=True)
     except Exception as e:
         print(f"Migration check/run failed: {e}")
+
 
 if __name__ == "__main__":
     run_migrations()
