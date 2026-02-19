@@ -16,7 +16,7 @@ export function Tooltip({ content, children }: TooltipProps) {
     >
       {children}
       {visible && (
-        <span className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-max max-w-xs -translate-x-1/2 rounded-md bg-popover px-3 py-1.5 text-xs text-popover-foreground shadow-md ring-1 ring-border">
+        <span className="pointer-events-none absolute bottom-full left-0 z-50 mb-2 w-max max-w-xs rounded-md bg-popover px-3 py-1.5 text-xs text-popover-foreground shadow-md ring-1 ring-border">
           {content}
         </span>
       )}

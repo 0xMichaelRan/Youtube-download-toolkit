@@ -218,7 +218,7 @@ export function SettingsPage() {
                   {updateSettingsMutation.isPending || syncSettingsMutation.isPending ? (
                     <>
                       <RefreshCcw className="mr-2 h-4 w-4 animate-spin" />
-                      Saving and syncing...
+                      Saving and re-linking...
                     </>
                   ) : (
                     <>
@@ -243,7 +243,7 @@ export function SettingsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <RefreshCcw className="h-5 w-5 text-primary" />
-            Sync
+            Re-link
             <Tooltip content="Scan the current media root, refresh DB paths, and relink videos to local files. Run this after moving folders manually.">
               <CircleHelp className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
             </Tooltip>
@@ -305,7 +305,7 @@ export function SettingsPage() {
                   </span>
                 ) : (
                   <span>
-                    Sync updates playlist and channel DB paths, then marks which videos are linked or missing in the current media root.
+                    Re-link updates playlist and channel DB paths, then marks which videos are linked or missing in the current media root.
                   </span>
                 )}
               </div>
@@ -313,12 +313,12 @@ export function SettingsPage() {
                 {syncSettingsMutation.isPending ? (
                   <>
                     <RefreshCcw className="mr-2 h-4 w-4 animate-spin" />
-                    Syncing...
+                    Re-linking...
                   </>
                 ) : (
                   <>
                     <RefreshCcw className="mr-2 h-4 w-4" />
-                    Sync
+                    Re-link
                   </>
                 )}
               </Button>
@@ -334,7 +334,7 @@ export function SettingsPage() {
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">
                 <div className="flex items-center gap-2 font-medium text-foreground">
                   <RefreshCcw className="h-4 w-4 text-primary" />
-                  Sync complete
+                  Re-link complete
                 </div>
                 <div className="mt-2 grid gap-1 text-muted-foreground sm:grid-cols-2">
                   <p>Matched videos: {syncSettingsMutation.data.matched_videos}</p>
