@@ -1,10 +1,11 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Clock3, Edit3, FolderCog, FolderOpen, RefreshCcw, Save, TriangleAlert, FolderOpenDot, FolderSearch } from "lucide-react";
+import { CheckCircle2, CircleHelp, Edit3, FolderCog, FolderOpen, RefreshCcw, Save, TriangleAlert, FolderOpenDot, FolderSearch } from "lucide-react";
 
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { openSettingsFolder, pickSettingsFolder } from "../../api/client";
+import { Tooltip } from "../../components/ui/tooltip";
 import { useSettings, useSettingsSync, useSyncSettings, useUpdateSettings } from "./use-settings";
 
 export function SettingsPage() {
@@ -34,19 +35,22 @@ export function SettingsPage() {
   }, [mediaRoot]);
 
   const syncStats = syncStatsQuery.data;
+  const [lastSyncedAtLocal, setLastSyncedAtLocal] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const updatedSettings = await updateSettingsMutation.mutateAsync({
       media_root: mediaRoot.trim(),
     });
-    await syncSettingsMutation.mutateAsync();
+    const result = await syncSettingsMutation.mutateAsync();
+    setLastSyncedAtLocal(result.last_synced_at ?? new Date().toISOString());
     setMediaRoot(updatedSettings.media_root);
     setIsEditingMediaRoot(false);
   }
 
   async function handleSync() {
-    await syncSettingsMutation.mutateAsync();
+    const result = await syncSettingsMutation.mutateAsync();
+    setLastSyncedAtLocal(result.last_synced_at ?? new Date().toISOString());
   }
 
   async function handlePickFolder() {
@@ -73,33 +77,32 @@ export function SettingsPage() {
   const currentMediaRoot = settingsQuery.data?.media_root ?? "";
   const hasChanges = mediaRoot.trim() !== currentMediaRoot.trim();
   const isSavingMediaRoot = updateSettingsMutation.isPending || syncSettingsMutation.isPending;
-  const mediaRootUpdatedAt = settingsQuery.data?.updated_at ?? null;
   const syncStatsDisplay = syncSettingsMutation.data ?? syncStats;
-  const lastSyncedAt = syncSettingsMutation.data?.last_synced_at ?? syncStats?.last_synced_at ?? null;
+  const lastSyncedAt = lastSyncedAtLocal ?? syncStats?.last_synced_at ?? null;
   const syncStatCards = [
     {
-      label: "Playlists present",
+      label: "Playlists",
       value: syncStatsDisplay?.playlists_present ?? 0,
       icon: FolderSearch,
-      warning: false,
+      tone: "neutral" as const,
     },
     {
-      label: "Channels present",
+      label: "Channels",
       value: syncStatsDisplay?.channels_present ?? 0,
       icon: FolderOpenDot,
-      warning: false,
+      tone: "neutral" as const,
     },
     {
       label: "Videos present",
       value: syncStatsDisplay?.videos_present ?? 0,
       icon: CheckCircle2,
-      warning: false,
+      tone: "healthy" as const,
     },
     {
       label: "Missing videos",
       value: 0,
       icon: TriangleAlert,
-      warning: true,
+      tone: "warning" as const,
     },
   ];
 
@@ -115,17 +118,17 @@ export function SettingsPage() {
 
     return new Intl.DateTimeFormat(undefined, {
       dateStyle: "medium",
-      timeStyle: "short",
+      timeStyle: "medium",
     }).format(date);
   }
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-      <div>
+      <div className="flex items-center gap-2">
         <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="mt-2 text-muted-foreground">
-          Configure the media root used for playlist and channel downloads, then sync the library after you move files manually.
-        </p>
+        <Tooltip content="Configure the media root used for playlist and channel downloads, then sync the library after you move files manually.">
+          <CircleHelp className="h-4 w-4 text-muted-foreground cursor-help" />
+        </Tooltip>
       </div>
 
       <Card className="border-border/60 bg-card/80 backdrop-blur">
@@ -133,8 +136,10 @@ export function SettingsPage() {
           <CardTitle className="flex items-center gap-2">
             <FolderCog className="h-5 w-5 text-primary" />
             Media root
+            <Tooltip content="Edit the root, then save to sync the library and refresh local paths.">
+              <CircleHelp className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+            </Tooltip>
           </CardTitle>
-          <CardDescription>Edit the root, then save to sync the library and refresh local paths.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="rounded-lg border border-border/60 bg-muted/20 p-4">
@@ -239,34 +244,52 @@ export function SettingsPage() {
           <CardTitle className="flex items-center gap-2">
             <RefreshCcw className="h-5 w-5 text-primary" />
             Sync
+            <Tooltip content="Scan the current media root, refresh DB paths, and relink videos to local files. Run this after moving folders manually.">
+              <CircleHelp className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+            </Tooltip>
           </CardTitle>
-          <CardDescription>
-            Scan the current media root, refresh DB paths, and relink videos to local files. This is the step to run after moving folders manually.
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {syncStatCards.map((card) => {
               const Icon = card.icon;
-              const value = card.warning
+              const isWarning = card.tone === "warning";
+              const isHealthy = card.tone === "healthy";
+              const displayValue = isWarning
                 ? syncSettingsMutation.data?.missing_videos ?? "—"
                 : syncStatsQuery.isLoading
                   ? "..."
                   : card.value;
 
+              const cardCls = isWarning
+                ? "rounded-lg border border-amber-500/30 bg-amber-500/10 p-4"
+                : isHealthy
+                  ? "rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4"
+                  : "rounded-lg border border-border/60 bg-muted/30 p-4";
+              const labelCls = isWarning
+                ? "text-xs uppercase tracking-wide text-amber-700"
+                : isHealthy
+                  ? "text-xs uppercase tracking-wide text-emerald-700"
+                  : "text-xs uppercase tracking-wide text-muted-foreground";
+              const valueCls = isWarning
+                ? "mt-2 text-2xl font-bold text-amber-700"
+                : isHealthy
+                  ? "mt-2 text-2xl font-bold text-emerald-700"
+                  : "mt-2 text-2xl font-bold";
+              const iconCls = isWarning
+                ? "h-5 w-5 text-amber-700"
+                : isHealthy
+                  ? "h-5 w-5 text-emerald-700"
+                  : "h-5 w-5 text-primary";
+
               return (
-                <div
-                  key={card.label}
-                  className={card.warning ? "rounded-lg border border-amber-500/30 bg-amber-500/10 p-4" : "rounded-lg border border-border/60 bg-muted/30 p-4"}
-                >
+                <div key={card.label} className={cardCls}>
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className={card.warning ? "text-xs uppercase tracking-wide text-amber-700" : "text-xs uppercase tracking-wide text-muted-foreground"}>
-                        {card.label}
-                      </div>
-                      <div className={card.warning ? "mt-2 text-2xl font-bold text-amber-700" : "mt-2 text-2xl font-bold"}>{value}</div>
+                      <div className={labelCls}>{card.label}</div>
+                      <div className={valueCls}>{displayValue}</div>
                     </div>
-                    <Icon className={card.warning ? "h-5 w-5 text-amber-700" : "h-5 w-5 text-primary"} />
+                    <Icon className={iconCls} />
                   </div>
                 </div>
               );
