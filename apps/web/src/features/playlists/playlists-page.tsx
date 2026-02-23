@@ -53,6 +53,7 @@ type FormState = {
 type PlaylistFilter = "active" | "inactive";
 type DetailContentTab = "settings" | "videos";
 type VideoDownloadFilter = "all" | "downloaded" | "not-downloaded";
+type SyncLanguage = "en" | "zh-CN";
 
 const initialFormState: FormState = {
   source_url: "",
@@ -116,6 +117,8 @@ export function PlaylistsPage() {
   const [videoDownloadFilter, setVideoDownloadFilter] = useState<VideoDownloadFilter>("all");
   const [downloadBatchSize, setDownloadBatchSize] = useState("5");
   const [downloadBrowser, setDownloadBrowser] = useState("round-robin");
+  const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
+  const [syncLanguage, setSyncLanguage] = useState<SyncLanguage>("en");
   const selectedPlaylistId = playlistId ?? null;
   const isDetailRoute = Boolean(playlistId);
   const selectedVideos = usePlaylistVideos(selectedPlaylistId);
@@ -210,7 +213,7 @@ export function PlaylistsPage() {
       active: true,
       playlist_id: null,
     });
-    await syncPlaylist.mutateAsync(created.id);
+    await syncPlaylist.mutateAsync({ playlistId: created.id, language: "en" });
     setForm(initialFormState);
     setIsCreateModalOpen(false);
     navigate(`/playlists/${created.id}`);
@@ -258,6 +261,20 @@ export function PlaylistsPage() {
       cookiesBrowser: downloadBrowser,
     });
     setIsDownloadModalOpen(false);
+  }
+
+  function handleOpenSyncModal() {
+    setSyncLanguage("en");
+    setIsSyncModalOpen(true);
+  }
+
+  async function handleConfirmSync() {
+    if (!selectedPlaylist) return;
+    await syncPlaylist.mutateAsync({
+      playlistId: selectedPlaylist.id,
+      language: syncLanguage,
+    });
+    setIsSyncModalOpen(false);
   }
 
   async function handleAdHocDownload(videoId: string) {
@@ -390,7 +407,7 @@ export function PlaylistsPage() {
               <div className="flex items-center gap-3">
                 <Button
                   variant="outline"
-                  onClick={() => syncPlaylist.mutate(selectedPlaylist!.id)}
+                  onClick={handleOpenSyncModal}
                   disabled={syncPlaylist.isPending}
                 >
                   <RefreshCw size={16} className={cn("mr-2", syncPlaylist.isPending && "animate-spin")} />
@@ -560,6 +577,39 @@ export function PlaylistsPage() {
 
       {/* Modern Modals would be implemented here using Radix/Shadcn Dialog primitive */}
       {/* For now keeping existing logic but with improved styles */}
+      {isSyncModalOpen && selectedPlaylist && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setIsSyncModalOpen(false)}>
+          <Card className="w-full max-w-sm shadow-2xl animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+            <CardHeader>
+              <CardTitle>Sync Playlist</CardTitle>
+              <CardDescription>Choose language for video titles from "{selectedPlaylist.title}".</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase text-muted-foreground">Language</label>
+                <select
+                  className="w-full h-10 px-3 rounded-md border border-input bg-background outline-none text-sm"
+                  value={syncLanguage}
+                  onChange={(event) => setSyncLanguage(event.target.value as SyncLanguage)}
+                >
+                  <option value="en">English (US)</option>
+                  <option value="zh-CN">Chinese (Simplified)</option>
+                </select>
+              </div>
+            </CardContent>
+            <div className="p-6 pt-0 flex justify-end gap-3">
+              <Button variant="ghost" onClick={() => setIsSyncModalOpen(false)}>Cancel</Button>
+              <Button
+                disabled={syncPlaylist.isPending}
+                onClick={handleConfirmSync}
+              >
+                {syncPlaylist.isPending ? "Syncing..." : "Sync"}
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
+
       {isDownloadModalOpen && selectedPlaylist && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setIsDownloadModalOpen(false)}>
           <Card className="w-full max-w-lg shadow-2xl animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
@@ -571,9 +621,9 @@ export function PlaylistsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-xs font-semibold uppercase text-muted-foreground">Batch Size</label>
-                  <select 
+                  <select
                     className="w-full h-10 px-3 rounded-md border border-input bg-background outline-none text-sm"
-                    value={downloadBatchSize} 
+                    value={downloadBatchSize}
                     onChange={(event) => setDownloadBatchSize(event.target.value)}
                   >
                     {batchSizeOptions.map((option) => (
@@ -585,9 +635,9 @@ export function PlaylistsPage() {
                 </div>
                 <div className="space-y-2">
                   <label className="text-xs font-semibold uppercase text-muted-foreground">Browser Cookies</label>
-                  <select 
+                  <select
                     className="w-full h-10 px-3 rounded-md border border-input bg-background outline-none text-sm"
-                    value={downloadBrowser} 
+                    value={downloadBrowser}
                     onChange={(event) => setDownloadBrowser(event.target.value)}
                   >
                     {browserOptions.map((option) => (
@@ -614,7 +664,7 @@ export function PlaylistsPage() {
             </CardContent>
             <div className="p-6 pt-0 flex justify-end gap-3">
               <Button variant="ghost" onClick={() => setIsDownloadModalOpen(false)}>Cancel</Button>
-              <Button 
+              <Button
                 disabled={downloadNewVideos.isPending || nextBatchVideos.length === 0}
                 onClick={handleConfirmDownload}
               >

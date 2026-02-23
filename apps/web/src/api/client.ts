@@ -324,9 +324,10 @@ export async function createPlaylist(input: CreatePlaylistInput): Promise<Playli
   });
 }
 
-export async function syncPlaylist(playlistId: string): Promise<SyncPlaylistResponse> {
+export async function syncPlaylist(playlistId: string, language?: string): Promise<SyncPlaylistResponse> {
   return request<SyncPlaylistResponse>(`/playlists/${playlistId}/sync`, {
     method: "POST",
+    body: JSON.stringify({ language }),
   });
 }
 

@@ -245,7 +245,24 @@ def _first_text_value(payload: dict, keys: tuple[str, ...]) -> str | None:
     return None
 
 
-def fetch_flat_playlist(url: str, cookies_browser: str | None = None) -> PlaylistSnapshot:
+def _normalize_youtube_language(language: str | None) -> str | None:
+    if not language:
+        return None
+
+    normalized = language.strip()
+    if not normalized:
+        return None
+
+    if normalized.lower() == "zh-hans":
+        return "zh-CN"
+
+    return normalized
+
+
+def fetch_flat_playlist(
+    url: str, cookies_browser: str | None = None, language: str | None = None
+) -> PlaylistSnapshot:
+    normalized_language = _normalize_youtube_language(language)
     cmd = [
         "yt-dlp",
         "--flat-playlist",
@@ -254,8 +271,12 @@ def fetch_flat_playlist(url: str, cookies_browser: str | None = None) -> Playlis
         "--compat-options",
         "no-youtube-unavailable-videos",
         "-J",
-        url,
     ]
+    if normalized_language:
+        cmd.extend(
+            ["--extractor-args", f"youtube:lang={normalized_language},{normalized_language}"]
+        )
+    cmd.append(url)
     payload, result = _run_json_metadata_command(
         cmd, cookies_browser, "yt-dlp failed to fetch playlist metadata"
     )

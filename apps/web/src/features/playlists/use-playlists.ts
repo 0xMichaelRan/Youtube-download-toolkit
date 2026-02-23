@@ -46,11 +46,12 @@ export function useSyncPlaylist() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (playlistId: string) => syncPlaylist(playlistId),
-    onSuccess: async (_, playlistId) => {
+    mutationFn: ({ playlistId, language }: { playlistId: string; language?: string }) =>
+      syncPlaylist(playlistId, language),
+    onSuccess: async (_, variables) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["playlists"] }),
-        queryClient.invalidateQueries({ queryKey: ["playlist-videos", playlistId] }),
+        queryClient.invalidateQueries({ queryKey: ["playlist-videos", variables.playlistId] }),
         queryClient.invalidateQueries({ queryKey: ["videos"] }),
       ]);
     },

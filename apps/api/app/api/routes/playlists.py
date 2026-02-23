@@ -39,6 +39,10 @@ class DownloadNewRequest(BaseModel):
     cookies_browser: str | None = None
 
 
+class SyncRequest(BaseModel):
+    language: str | None = Field(default=None, description="Language for video titles (e.g., 'en', 'zh-Hans')")
+
+
 class BrowserOptionResponse(BaseModel):
     value: str
     label: str
@@ -181,10 +185,12 @@ def get_playlist_videos(
 
 @router.post("/{playlist_id}/sync")
 def sync_playlist_route(
-    playlist_id: UUID, db: Session = Depends(get_db)
+    playlist_id: UUID,
+    payload: SyncRequest = SyncRequest(),
+    db: Session = Depends(get_db),
 ) -> dict[str, str | int | list[str]]:
     try:
-        result = sync_playlist(db, playlist_id)
+        result = sync_playlist(db, playlist_id, language=payload.language)
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
