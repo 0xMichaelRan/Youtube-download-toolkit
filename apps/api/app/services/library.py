@@ -166,17 +166,14 @@ def _build_normalized_indexes(
     index: dict[str, list[Path]] = {}
     stripped_prefix_index: dict[str, list[Path]] = {}
     for path in files:
-        stem = path.stem
-        normalized = _normalize_name(stem)
-        if not normalized:
-            continue
-        index.setdefault(normalized, []).append(path)
+        for normalized in _normalized_stem_variants(path.stem):
+            index.setdefault(normalized, []).append(path)
 
-        stripped = _strip_leading_date_prefix(stem)
+        stripped = _strip_leading_date_prefix(path.stem)
         if stripped is None:
             continue
-        stripped_normalized = _normalize_name(stripped)
-        if stripped_normalized:
+
+        for stripped_normalized in _normalized_stem_variants(stripped):
             stripped_prefix_index.setdefault(stripped_normalized, []).append(path)
     return index, stripped_prefix_index
 
@@ -186,20 +183,26 @@ def _match_video_file(
     files_by_normalized_stem: dict[str, list[Path]],
     files_by_stripped_prefix_stem: dict[str, list[Path]],
 ) -> Path | None:
-    normalized_stem = _normalize_name(_expected_stem(video))
-    if not normalized_stem:
+    expected_stems = _normalized_stem_variants(_expected_stem(video))
+    if not expected_stems:
         return None
 
-    candidates = files_by_normalized_stem.get(normalized_stem, [])
-    if len(candidates) == 1:
-        return candidates[0]
-    if len(candidates) > 1:
-        return None
+    candidates: list[Path] = []
+    for stem in expected_stems:
+        candidates.extend(files_by_normalized_stem.get(stem, []))
+        candidates.extend(files_by_stripped_prefix_stem.get(stem, []))
 
-    # Fallback for files named like "YYYYMMDD <title>".
-    stripped_prefix_candidates = files_by_stripped_prefix_stem.get(normalized_stem, [])
-    if len(stripped_prefix_candidates) == 1:
-        return stripped_prefix_candidates[0]
+    unique_candidates: list[Path] = []
+    seen_paths: set[Path] = set()
+    for candidate in candidates:
+        resolved = candidate.resolve()
+        if resolved in seen_paths:
+            continue
+        seen_paths.add(resolved)
+        unique_candidates.append(candidate)
+
+    if len(unique_candidates) == 1:
+        return unique_candidates[0]
 
     return None
 
@@ -212,6 +215,22 @@ def _expected_stem(video: Video | AuthorVideo) -> str:
 
 def _normalize_name(value: str) -> str:
     return "".join(character.casefold() for character in value if character.isalnum())
+
+
+def _normalized_stem_variants(value: str) -> list[str]:
+    variants: list[str] = []
+
+    normalized = _normalize_name(value)
+    if normalized:
+        variants.append(normalized)
+
+    stripped = _strip_leading_date_prefix(value)
+    if stripped is not None:
+        stripped_normalized = _normalize_name(stripped)
+        if stripped_normalized and stripped_normalized not in variants:
+            variants.append(stripped_normalized)
+
+    return variants
 
 
 def _strip_leading_date_prefix(value: str) -> str | None:
