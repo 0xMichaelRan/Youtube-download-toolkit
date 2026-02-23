@@ -52,7 +52,7 @@ type FormState = {
 
 type PlaylistFilter = "active" | "inactive";
 type DetailContentTab = "settings" | "videos";
-type VideoDownloadFilter = "all" | "downloaded" | "not-downloaded";
+type VideoDownloadFilter = "all" | "downloaded" | "pending-download" | "undownloadable";
 type SyncLanguage = "en" | "zh-CN";
 
 const initialFormState: FormState = {
@@ -73,7 +73,7 @@ function getVideoStatusRank(video: {
     return 0;
   }
 
-  if (isUndownloadableError(video.download_error)) {
+  if (!isUndownloadableError(video.download_error)) {
     return 1;
   }
 
@@ -92,7 +92,7 @@ function getVideoStatusLabel(video: {
     return "Undownloadable";
   }
 
-  return "Missing";
+  return "Pending download";
 }
 
 export function PlaylistsPage() {
@@ -129,12 +129,16 @@ export function PlaylistsPage() {
   
   const totalVideosCount = selectedVideos.data?.items.length ?? 0;
   const downloadedCount = selectedVideos.data?.items.filter((video) => video.downloaded).length ?? 0;
-  const failedCount =
-    selectedVideos.data?.items.filter((video) => !video.downloaded && Boolean(video.download_error)).length ?? 0;
-  const missingCount = Math.max(0, totalVideosCount - downloadedCount - failedCount);
+  const undownloadableCount =
+    selectedVideos.data?.items.filter(
+      (video) => !video.downloaded && isUndownloadableError(video.download_error),
+    ).length ?? 0;
+  const pendingDownloadCount = Math.max(0, totalVideosCount - downloadedCount - undownloadableCount);
   const downloadedPercent = totalVideosCount > 0 ? Math.round((downloadedCount / totalVideosCount) * 100) : 0;
-  const missingPercent = totalVideosCount > 0 ? Math.round((missingCount / totalVideosCount) * 100) : 0;
-  const failedPercent = totalVideosCount > 0 ? Math.round((failedCount / totalVideosCount) * 100) : 0;
+  const pendingDownloadPercent =
+    totalVideosCount > 0 ? Math.round((pendingDownloadCount / totalVideosCount) * 100) : 0;
+  const undownloadablePercent =
+    totalVideosCount > 0 ? Math.round((undownloadableCount / totalVideosCount) * 100) : 0;
   
   const videoStatsByPlaylist = new Map<string, { total: number; downloaded: number; failed: number }>();
   const visiblePlaylists =
@@ -153,17 +157,21 @@ export function PlaylistsPage() {
         return 0;
       }) ?? [];
       
-  const downloadableVideos = sortedSelectedVideos.filter(
+  const pendingDownloadVideos = sortedSelectedVideos.filter(
     (video) => !video.downloaded && !isUndownloadableError(video.download_error),
+  );
+  const undownloadableVideos = sortedSelectedVideos.filter(
+    (video) => !video.downloaded && isUndownloadableError(video.download_error),
   );
   
   const filteredSelectedVideos = sortedSelectedVideos.filter((video) => {
     if (videoDownloadFilter === "downloaded") return video.downloaded;
-    if (videoDownloadFilter === "not-downloaded") return !video.downloaded;
+    if (videoDownloadFilter === "pending-download") return !video.downloaded && !isUndownloadableError(video.download_error);
+    if (videoDownloadFilter === "undownloadable") return !video.downloaded && isUndownloadableError(video.download_error);
     return true;
   });
   
-  const nextBatchVideos = downloadableVideos.slice(0, Number(downloadBatchSize));
+  const nextBatchVideos = pendingDownloadVideos.slice(0, Number(downloadBatchSize));
 
   videos.data?.items.forEach((video) => {
     const current = videoStatsByPlaylist.get(video.playlist_id) ?? { total: 0, downloaded: 0, failed: 0 };
@@ -414,9 +422,13 @@ export function PlaylistsPage() {
                   {syncPlaylist.isPending ? "Syncing..." : "Sync"}
                 </Button>
                 {selectedPlaylist?.active && (
-                  <Button onClick={handleOpenDownloadModal}>
+                  <Button
+                    variant="outline"
+                    disabled={pendingDownloadCount === 0}
+                    onClick={handleOpenDownloadModal}
+                  >
                     <Play size={16} className="mr-2 fill-current" />
-                    Download
+                    Download pending ({pendingDownloadCount})
                   </Button>
                 )}
               </div>
@@ -438,14 +450,14 @@ export function PlaylistsPage() {
             </Card>
             <Card>
               <CardContent className="pt-6">
-                <div className="text-2xl font-bold text-amber-500">{missingPercent}%</div>
-                <p className="text-sm text-muted-foreground mt-1">Missing</p>
+                <div className="text-2xl font-bold text-amber-500">{pendingDownloadPercent}%</div>
+                <p className="text-sm text-muted-foreground mt-1">Pending download</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-6">
-                <div className="text-2xl font-bold text-destructive">{failedPercent}%</div>
-                <p className="text-sm text-muted-foreground mt-1">Failed</p>
+                <div className="text-2xl font-bold text-destructive">{undownloadablePercent}%</div>
+                <p className="text-sm text-muted-foreground mt-1">Undownloadable</p>
               </CardContent>
             </Card>
           </div>
@@ -483,36 +495,70 @@ export function PlaylistsPage() {
               {detailContentTab === "videos" ? (
                 <div className="space-y-6">
                   <div className="flex items-center gap-2 overflow-x-auto pb-2">
-                    <Button variant={videoDownloadFilter === "all" ? "secondary" : "ghost"} size="sm" onClick={() => setVideoDownloadFilter("all")}>All</Button>
-                    <Button variant={videoDownloadFilter === "downloaded" ? "secondary" : "ghost"} size="sm" onClick={() => setVideoDownloadFilter("downloaded")}>Downloaded</Button>
-                    <Button variant={videoDownloadFilter === "not-downloaded" ? "secondary" : "ghost"} size="sm" onClick={() => setVideoDownloadFilter("not-downloaded")}>Missing</Button>
+                    <Button variant={videoDownloadFilter === "all" ? "secondary" : "ghost"} size="sm" onClick={() => setVideoDownloadFilter("all")}>All ({totalVideosCount})</Button>
+                    <Button variant={videoDownloadFilter === "downloaded" ? "secondary" : "ghost"} size="sm" onClick={() => setVideoDownloadFilter("downloaded")}>Downloaded ({downloadedCount})</Button>
+                    <Button variant={videoDownloadFilter === "pending-download" ? "secondary" : "ghost"} size="sm" onClick={() => setVideoDownloadFilter("pending-download")}>Pending download ({pendingDownloadCount})</Button>
+                    <Button variant={videoDownloadFilter === "undownloadable" ? "secondary" : "ghost"} size="sm" onClick={() => setVideoDownloadFilter("undownloadable")}>Undownloadable ({undownloadableCount})</Button>
                   </div>
 
-                  <div className="rounded-md border">
-                    {filteredSelectedVideos.map((video) => (
-                      <div key={video.id} className="flex items-center justify-between p-4 border-b last:border-0 hover:bg-muted/50 transition-colors">
-                        <div className="flex items-center gap-4">
-                          <div className={cn(
-                            "w-10 h-10 rounded-lg flex items-center justify-center",
-                            video.downloaded ? "bg-emerald-500/10 text-emerald-500" : "bg-amber-500/10 text-amber-500"
-                          )}>
-                            {video.downloaded ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}
-                          </div>
-                          <div>
-                            <div className="font-semibold">{video.title}</div>
-                            <div className="text-sm text-muted-foreground">
-                              {getVideoStatusLabel(video)} • Added {formatRelativeTime(video.created_at)}
+                  {videoDownloadFilter === "pending-download" && (
+                    <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                      <div>
+                        <div className="font-semibold">Ready to download</div>
+                        
+                      </div>
+                      <Button onClick={handleOpenDownloadModal} disabled={pendingDownloadVideos.length === 0}>
+                        Download {pendingDownloadVideos.length} Videos Now
+                      </Button>
+                    </div>
+                  )}
+
+                  {videoDownloadFilter === "undownloadable" && (
+                    <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4">
+                      <div className="font-semibold text-destructive">Unavailable to download</div>
+                      <div className="text-sm text-muted-foreground mt-1">
+                        These {undownloadableVideos.length} item(s) are blocked, private, members-only, or otherwise unavailable right now.
+                      </div>
+                    </div>
+                  )}
+
+                  {filteredSelectedVideos.length ? (
+                    <div className="rounded-md border divide-y">
+                      {filteredSelectedVideos.map((video) => (
+                        <div key={video.id} className="flex items-center justify-between p-4 hover:bg-muted/50 transition-colors">
+                          <div className="flex items-center gap-4">
+                            <div className={cn(
+                              "w-10 h-10 rounded-lg flex items-center justify-center",
+                              video.downloaded ? "bg-emerald-500/10 text-emerald-500" : isUndownloadableError(video.download_error) ? "bg-destructive/10 text-destructive" : "bg-amber-500/10 text-amber-500"
+                            )}>
+                              {video.downloaded ? <CheckCircle2 size={20} /> : isUndownloadableError(video.download_error) ? <AlertCircle size={20} /> : <Play size={18} className="fill-current" />}
+                            </div>
+                            <div>
+                              <div className="font-semibold">{video.title}</div>
+                              <div className="text-sm text-muted-foreground">
+                                {getVideoStatusLabel(video)} • Added {formatRelativeTime(video.created_at)}
+                              </div>
                             </div>
                           </div>
+                          {!video.downloaded && !isUndownloadableError(video.download_error) && (
+                            <Button variant="outline" size="sm" onClick={() => handleAdHocDownload(video.id)}>
+                              Download
+                            </Button>
+                          )}
                         </div>
-                        {!video.downloaded && !isUndownloadableError(video.download_error) && (
-                          <Button variant="outline" size="sm" onClick={() => handleAdHocDownload(video.id)}>
-                            Get
-                          </Button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">
+                      {videoDownloadFilter === "downloaded"
+                        ? "No downloaded videos yet."
+                        : videoDownloadFilter === "pending-download"
+                          ? "No pending downloads right now."
+                          : videoDownloadFilter === "undownloadable"
+                            ? "No undownloadable videos right now."
+                            : "No videos found for this playlist."}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="max-w-2xl">
