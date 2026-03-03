@@ -150,11 +150,7 @@ export function PlaylistsPage() {
     selectedVideos.data?.items
       .slice()
       .sort((left, right) => {
-        const statusDifference = getVideoStatusRank(left) - getVideoStatusRank(right);
-        if (statusDifference !== 0) {
-          return statusDifference;
-        }
-        return 0;
+        return new Date(right.created_at).getTime() - new Date(left.created_at).getTime();
       }) ?? [];
       
   const pendingDownloadVideos = sortedSelectedVideos.filter(
