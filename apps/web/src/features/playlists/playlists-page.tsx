@@ -92,7 +92,7 @@ function getVideoStatusLabel(video: {
     return "Undownloadable";
   }
 
-  return "Pending download";
+  return "Pending";
 }
 
 export function PlaylistsPage() {
@@ -450,8 +450,8 @@ export function PlaylistsPage() {
             </Card>
             <Card>
               <CardContent className="pt-6">
-                <div className="text-2xl font-bold text-amber-500">{pendingDownloadPercent}%</div>
-                <p className="text-sm text-muted-foreground mt-1">Pending download</p>
+                <div className="text-2xl font-bold text-amber-500">{pendingDownloadCount}/{totalVideosCount}</div>
+                <p className="text-sm text-muted-foreground mt-1">Pending</p>
               </CardContent>
             </Card>
             <Card>
