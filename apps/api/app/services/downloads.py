@@ -112,12 +112,35 @@ def _download_videos(
         for index, video in enumerate(videos, start=1):
             current_browser_label = browser_label
 
+            activity_registry.update(
+                operation="download",
+                playlist_id=playlist.id,
+                playlist_title=playlist.title,
+                video_id=video.id,
+                video_title=video.title,
+                cookies_browser=current_browser_label,
+                message=f"Downloading video {index}/{attempted_count}",
+                items_completed=index - 1,
+                items_total=attempted_count,
+            )
+
             def handle_progress(
                 progress: str,
                 *,
                 current_index: int = index,
                 current_video_title: str = video.title,
             ) -> None:
+                activity_registry.update(
+                    operation="download",
+                    playlist_id=playlist.id,
+                    playlist_title=playlist.title,
+                    video_id=video.id,
+                    video_title=current_video_title,
+                    cookies_browser=current_browser_label,
+                    message=f"Downloading video {current_index}/{attempted_count}: {progress}",
+                    items_completed=current_index - 1,
+                    items_total=attempted_count,
+                )
                 logger.info(
                     "Download progress video=%s index=%s/%s browser=%s progress=%s",
                     current_video_title,
