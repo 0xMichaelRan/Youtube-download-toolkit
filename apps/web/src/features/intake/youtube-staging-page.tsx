@@ -63,6 +63,8 @@ export function YouTubeStagingPage() {
   const title = stage.video_title ?? stage.playlist_title ?? "Untitled YouTube item";
   const authorName = stage.author_name ?? stage.author_id ?? "Unknown";
   const playlistName = stage.playlist_title ?? stage.playlist_id ?? null;
+  const canSaveToChannel = Boolean(stage.video_title);
+  const canSaveToPlaylist = stage.can_track_playlist;
 
   async function submitMode(mode: "video" | "playlist") {
     await intakeMutation.mutateAsync({
@@ -120,78 +122,116 @@ export function YouTubeStagingPage() {
                   <div className="mt-1 font-medium">{duration ?? "Not available"}</div>
                 </div>
               </div>
-
-              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-                <h2 className="font-semibold">What do you want to do next?</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Choose one action. Downloading or tracking starts only after this confirmation.</p>
-                <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                  <div className="space-y-4">
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium" htmlFor="staging-resolution-limit">
-                        Resolution
-                      </label>
-                      <select
-                        id="staging-resolution-limit"
-                        value={resolutionLimit}
-                        onChange={(event) => setResolutionLimit(event.target.value)}
-                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none transition-all focus:ring-1 focus:ring-ring"
-                      >
-                        <option value="">Best available</option>
-                        <option value="2160">2160p</option>
-                        <option value="1440">1440p</option>
-                        <option value="1080">1080p</option>
-                        <option value="720">720p</option>
-                        <option value="480">480p</option>
-                      </select>
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium" htmlFor="staging-format">
-                        Format
-                      </label>
-                      <select
-                        id="staging-format"
-                        value={format}
-                        onChange={(event) => setFormat(event.target.value as "mp4" | "mkv" | "webm")}
-                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none transition-all focus:ring-1 focus:ring-ring"
-                      >
-                        <option value="mp4">mp4</option>
-                        <option value="mkv">mkv</option>
-                        <option value="webm">webm</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                  {stage.video_title && (
-                    <Button onClick={() => submitMode("video")} disabled={intakeMutation.isPending}>
-                      <Download size={16} className="mr-2" />
-                      Download to Channels/{authorName}
-                    </Button>
-                  )}
-                  {stage.can_track_playlist && (
-                    <Button variant="secondary" onClick={() => submitMode("playlist")} disabled={intakeMutation.isPending}>
-                      <ListPlus size={16} className="mr-2" />
-                      Track playlist in Playlists/{playlistName ?? "title"}
-                    </Button>
-                  )}
-                  {stage.kind === "video" && (
-                    <Button variant="outline" onClick={() => navigate("/authors")} disabled={intakeMutation.isPending}>
-                      <User size={16} className="mr-2" />
-                      View authors
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              {intakeMutation.error && (
-                <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-                  <div>{intakeMutation.error.message}</div>
-                  <div className="mt-1 font-medium">Try another browser cookies source.</div>
-                </div>
-              )}
             </CardContent>
           </div>
         </div>
+      </Card>
+
+      <Card className="border-primary/20 bg-primary/5">
+        <CardHeader>
+          <CardTitle>How do you want to organize this item?</CardTitle>
+          <CardDescription>
+            Choose whether this video should be saved into your channel library or grouped under a playlist folder.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border bg-background p-4">
+              <div className="flex items-center gap-2">
+                <Download size={16} className="text-primary" />
+                <h2 className="font-semibold">Save to Channel</h2>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Download the video into <span className="font-medium">Channels/{authorName}</span> so all videos from this creator stay together.
+              </p>
+              <div className="mt-4 space-y-2 text-sm text-muted-foreground">
+                <div>Best for single videos and creator libraries.</div>
+                <div>Files stay grouped by channel name.</div>
+              </div>
+              <Button className="mt-4 w-full" onClick={() => submitMode("video")} disabled={intakeMutation.isPending || !canSaveToChannel}>
+                <Download size={16} className="mr-2" />
+                Save to Channel
+              </Button>
+            </div>
+
+            <div className="rounded-xl border bg-background p-4">
+              <div className="flex items-center gap-2">
+                <ListPlus size={16} className="text-primary" />
+                <h2 className="font-semibold">Save to Playlist</h2>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Track or download this item into <span className="font-medium">Playlists/{playlistName ?? "title"}</span> to keep a collection together.
+              </p>
+              <div className="mt-4 space-y-2 text-sm text-muted-foreground">
+                <div>Best for curated lists and series.</div>
+                <div>Files stay grouped by playlist name.</div>
+              </div>
+              <Button
+                variant="secondary"
+                className="mt-4 w-full"
+                onClick={() => submitMode("playlist")}
+                disabled={intakeMutation.isPending || !canSaveToPlaylist}
+              >
+                <ListPlus size={16} className="mr-2" />
+                Save to Playlist
+              </Button>
+            </div>
+          </div>
+
+          <div className="rounded-xl border bg-background p-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <label className="text-sm font-medium" htmlFor="staging-resolution-limit">
+                  Resolution
+                </label>
+                <select
+                  id="staging-resolution-limit"
+                  value={resolutionLimit}
+                  onChange={(event) => setResolutionLimit(event.target.value)}
+                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none transition-all focus:ring-1 focus:ring-ring"
+                >
+                  <option value="">Best available</option>
+                  <option value="2160">2160p</option>
+                  <option value="1440">1440p</option>
+                  <option value="1080">1080p</option>
+                  <option value="720">720p</option>
+                  <option value="480">480p</option>
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium" htmlFor="staging-format">
+                  Format
+                </label>
+                <select
+                  id="staging-format"
+                  value={format}
+                  onChange={(event) => setFormat(event.target.value as "mp4" | "mkv" | "webm")}
+                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none transition-all focus:ring-1 focus:ring-ring"
+                >
+                  <option value="mp4">mp4</option>
+                  <option value="mkv">mkv</option>
+                  <option value="webm">webm</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {stage.kind === "video" && (
+            <div className="flex justify-end">
+              <Button variant="outline" onClick={() => navigate("/authors")} disabled={intakeMutation.isPending}>
+                <User size={16} className="mr-2" />
+                Browse authors
+              </Button>
+            </div>
+          )}
+
+          {intakeMutation.error && (
+            <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              <div>{intakeMutation.error.message}</div>
+              <div className="mt-1 font-medium">Try another browser cookies source.</div>
+            </div>
+          )}
+        </CardContent>
       </Card>
     </div>
   );
