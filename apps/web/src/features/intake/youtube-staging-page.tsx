@@ -20,8 +20,13 @@ function formatDuration(seconds: number | null): string | null {
 }
 
 function sanitizeFolderName(value: string): string {
-  const normalized = value.replace(/[\x00-\x1f<>:"/\\|?*]+/g, "-");
-  return normalized.replace(/\s+/g, " ").trim().replace(/^[.\s]+|[.\s]+$/g, "") || "folder";
+  const normalized = value.normalize("NFKC");
+  const stripped = normalized
+    .replace(/[\p{P}\p{S}]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^[.\s]+|[.\s]+$/g, "");
+  return stripped || "folder";
 }
 
 export function YouTubeStagingPage() {
@@ -147,38 +152,6 @@ export function YouTubeStagingPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="grid items-stretch gap-3 sm:grid-cols-2">
-            <div className="flex h-full flex-col rounded-xl border bg-background p-4">
-              <div className="flex items-center gap-2">
-                <Download size={16} className="text-primary" />
-                <h2 className="font-semibold">Save to Channel</h2>
-              </div>
-              <div className="mt-4 flex flex-1 items-center">
-                <span className="inline-flex max-w-full items-center rounded-full border border-border bg-muted px-3 py-1 font-mono text-xs font-medium text-muted-foreground break-all">
-                  {channelPathPreview}
-                </span>
-              </div>
-              <Button className="mt-4 w-full" onClick={() => submitMode("video")} disabled={intakeMutation.isPending || !canSaveToChannel}>
-                Save to Channel
-              </Button>
-            </div>
-
-            <div className="flex h-full flex-col rounded-xl border bg-background p-4">
-              <div className="flex items-center gap-2">
-                <ListPlus size={16} className="text-primary" />
-                <h2 className="font-semibold">Save to Playlist</h2>
-              </div>
-              <div className="mt-4 flex flex-1 items-center">
-                <span className="inline-flex max-w-full items-center rounded-full border border-border bg-muted px-3 py-1 font-mono text-xs font-medium text-muted-foreground break-all">
-                  {playlistPathPreview}
-                </span>
-              </div>
-              <Button variant="secondary" className="mt-4 w-full" onClick={() => submitMode("playlist")} disabled={intakeMutation.isPending || !canSaveToPlaylist}>
-                Save to Playlist
-              </Button>
-            </div>
-          </div>
-
           <div className="rounded-xl border bg-background p-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
@@ -214,6 +187,38 @@ export function YouTubeStagingPage() {
                   <option value="webm">webm</option>
                 </select>
               </div>
+            </div>
+          </div>
+
+          <div className="grid items-stretch gap-3 sm:grid-cols-2">
+            <div className="flex h-full flex-col rounded-xl border bg-background p-4">
+              <div className="flex items-center gap-2">
+                <ListPlus size={16} className="text-primary" />
+                <h2 className="font-semibold">Save to Playlist</h2>
+              </div>
+              <div className="mt-4 flex flex-1 items-center">
+                <span className="inline-flex max-w-full items-center rounded-full border border-border bg-muted px-3 py-1 font-mono text-xs font-medium text-muted-foreground break-all">
+                  {playlistPathPreview}
+                </span>
+              </div>
+              <Button variant="secondary" className="mt-4 w-full" onClick={() => submitMode("playlist")} disabled={intakeMutation.isPending || !canSaveToPlaylist}>
+                Save to Playlist
+              </Button>
+            </div>
+
+            <div className="flex h-full flex-col rounded-xl border bg-background p-4">
+              <div className="flex items-center gap-2">
+                <Download size={16} className="text-primary" />
+                <h2 className="font-semibold">Save to Channel</h2>
+              </div>
+              <div className="mt-4 flex flex-1 items-center">
+                <span className="inline-flex max-w-full items-center rounded-full border border-border bg-muted px-3 py-1 font-mono text-xs font-medium text-muted-foreground break-all">
+                  {channelPathPreview}
+                </span>
+              </div>
+              <Button className="mt-4 w-full" onClick={() => submitMode("video")} disabled={intakeMutation.isPending || !canSaveToChannel}>
+                Save to Channel
+              </Button>
             </div>
           </div>
 
