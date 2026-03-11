@@ -5,6 +5,7 @@ import { ArrowLeft, Download, ListPlus, User, Video } from "lucide-react";
 import { intakeYouTubeUrl, type YouTubeIntakeInput, type YouTubeStageResponse } from "../../api/client";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { useSettings } from "../settings/use-settings";
 
 type StagingState = {
   stage: YouTubeStageResponse;
@@ -18,10 +19,16 @@ function formatDuration(seconds: number | null): string | null {
   return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
 }
 
+function sanitizeFolderName(value: string): string {
+  const normalized = value.replace(/[\x00-\x1f<>:"/\\|?*]+/g, "-");
+  return normalized.replace(/\s+/g, " ").trim().replace(/^[.\s]+|[.\s]+$/g, "") || "folder";
+}
+
 export function YouTubeStagingPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const settingsQuery = useSettings();
   const state = location.state as StagingState | null;
   const [resolutionLimit, setResolutionLimit] = useState("1080");
   const [format, setFormat] = useState<"mp4" | "mkv" | "webm">("mp4");
@@ -65,6 +72,11 @@ export function YouTubeStagingPage() {
   const playlistName = stage.playlist_title ?? stage.playlist_id ?? null;
   const canSaveToChannel = Boolean(stage.video_title);
   const canSaveToPlaylist = stage.can_track_playlist;
+  const mediaRoot = settingsQuery.data?.media_root.trim() || "media_root";
+  const authorFolderName = sanitizeFolderName(authorName);
+  const playlistFolderName = sanitizeFolderName(playlistName ?? "title");
+  const channelPathPreview = `[${mediaRoot}/Channels/${authorFolderName}]`;
+  const playlistPathPreview = `[${mediaRoot}/Playlists/${playlistFolderName}]`;
 
   async function submitMode(mode: "video" | "playlist") {
     await intakeMutation.mutateAsync({
@@ -131,18 +143,18 @@ export function YouTubeStagingPage() {
         <CardHeader>
           <CardTitle>How do you want to organize this item?</CardTitle>
           <CardDescription>
-            Choose whether this video should be saved into your channel library or grouped under a playlist folder.
+            Choose whether this video should be saved as part of a channel library or grouped under a playlist folder.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border bg-background p-4">
+          <div className="grid items-stretch gap-3 sm:grid-cols-2">
+            <div className="flex h-full flex-col rounded-xl border bg-background p-4">
               <div className="flex items-center gap-2">
                 <Download size={16} className="text-primary" />
                 <h2 className="font-semibold">Save to Channel</h2>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                Download the video into <span className="font-medium">Channels/{authorName}</span> so all videos from this creator stay together.
+                Download the video into <span className="font-medium">{channelPathPreview}</span> so all videos from this creator stay together.
               </p>
               <div className="mt-4 space-y-2 text-sm text-muted-foreground">
                 <div>Best for single videos and creator libraries.</div>
@@ -154,13 +166,13 @@ export function YouTubeStagingPage() {
               </Button>
             </div>
 
-            <div className="rounded-xl border bg-background p-4">
+            <div className="flex h-full flex-col rounded-xl border bg-background p-4">
               <div className="flex items-center gap-2">
                 <ListPlus size={16} className="text-primary" />
                 <h2 className="font-semibold">Save to Playlist</h2>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                Track or download this item into <span className="font-medium">Playlists/{playlistName ?? "title"}</span> to keep a collection together.
+                Track or download this item into <span className="font-medium">{playlistPathPreview}</span> to keep a collection together.
               </p>
               <div className="mt-4 space-y-2 text-sm text-muted-foreground">
                 <div>Best for curated lists and series.</div>
