@@ -75,8 +75,8 @@ export function YouTubeStagingPage() {
   const mediaRoot = settingsQuery.data?.media_root.trim() || "media_root";
   const authorFolderName = sanitizeFolderName(authorName);
   const playlistFolderName = sanitizeFolderName(playlistName ?? "title");
-  const channelPathPreview = `[${mediaRoot}/Channels/${authorFolderName}]`;
-  const playlistPathPreview = `[${mediaRoot}/Playlists/${playlistFolderName}]`;
+  const channelPathPreview = `${mediaRoot}/Channels/${authorFolderName}`;
+  const playlistPathPreview = `${mediaRoot}/Playlists/${playlistFolderName}`;
 
   async function submitMode(mode: "video" | "playlist") {
     await intakeMutation.mutateAsync({
@@ -153,15 +153,12 @@ export function YouTubeStagingPage() {
                 <Download size={16} className="text-primary" />
                 <h2 className="font-semibold">Save to Channel</h2>
               </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Download the video into <span className="font-medium">{channelPathPreview}</span> so all videos from this creator stay together.
-              </p>
-              <div className="mt-4 space-y-2 text-sm text-muted-foreground">
-                <div>Best for single videos and creator libraries.</div>
-                <div>Files stay grouped by channel name.</div>
+              <div className="mt-4 flex flex-1 items-center">
+                <span className="inline-flex max-w-full items-center rounded-full border border-border bg-muted px-3 py-1 font-mono text-xs font-medium text-muted-foreground break-all">
+                  {channelPathPreview}
+                </span>
               </div>
               <Button className="mt-4 w-full" onClick={() => submitMode("video")} disabled={intakeMutation.isPending || !canSaveToChannel}>
-                <Download size={16} className="mr-2" />
                 Save to Channel
               </Button>
             </div>
@@ -171,20 +168,12 @@ export function YouTubeStagingPage() {
                 <ListPlus size={16} className="text-primary" />
                 <h2 className="font-semibold">Save to Playlist</h2>
               </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Track or download this item into <span className="font-medium">{playlistPathPreview}</span> to keep a collection together.
-              </p>
-              <div className="mt-4 space-y-2 text-sm text-muted-foreground">
-                <div>Best for curated lists and series.</div>
-                <div>Files stay grouped by playlist name.</div>
+              <div className="mt-4 flex flex-1 items-center">
+                <span className="inline-flex max-w-full items-center rounded-full border border-border bg-muted px-3 py-1 font-mono text-xs font-medium text-muted-foreground break-all">
+                  {playlistPathPreview}
+                </span>
               </div>
-              <Button
-                variant="secondary"
-                className="mt-4 w-full"
-                onClick={() => submitMode("playlist")}
-                disabled={intakeMutation.isPending || !canSaveToPlaylist}
-              >
-                <ListPlus size={16} className="mr-2" />
+              <Button variant="secondary" className="mt-4 w-full" onClick={() => submitMode("playlist")} disabled={intakeMutation.isPending || !canSaveToPlaylist}>
                 Save to Playlist
               </Button>
             </div>
