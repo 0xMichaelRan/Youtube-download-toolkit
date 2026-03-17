@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from dataclasses import dataclass
 from pathlib import Path
 import re
+import unicodedata
 from uuid import UUID
 
 from sqlalchemy import select
@@ -36,9 +37,12 @@ def build_folder_path(
 
 def slugify_folder_name(value: str) -> str:
     normalized = value.normalize("NFKC") if hasattr(value, "normalize") else value
-    normalized = re.sub(r"[\p{P}\p{S}]+", " ", normalized, flags=re.UNICODE)
-    normalized = re.sub(r"\s+", " ", normalized).strip(" .")
-    return normalized or "playlist"
+    stripped = "".join(
+        " " if unicodedata.category(character)[0] in {"P", "S"} else character
+        for character in normalized
+    )
+    stripped = re.sub(r"\s+", " ", stripped).strip(" .")
+    return stripped or "playlist"
 
 
 def resolve_unique_folder_name(
