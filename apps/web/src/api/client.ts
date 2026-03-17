@@ -156,7 +156,6 @@ export type YouTubeIntakeInput = {
   resolution_limit: number | null;
   cookies_browser?: string | null;
   mode?: "video" | "playlist" | null;
-  format?: "mp4" | "mkv" | "webm" | null;
 };
 
 export type YouTubeStageResponse = {

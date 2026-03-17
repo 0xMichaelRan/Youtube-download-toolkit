@@ -26,7 +26,6 @@ class YouTubeIntakeRequest(BaseModel):
     resolution_limit: int | None = Field(default=720, ge=1)
     cookies_browser: str | None = None
     mode: str | None = None
-    format: str = "mp4"
 
 
 class YouTubeIntakeResponse(BaseModel):
@@ -198,7 +197,7 @@ def intake_youtube_url(
             video.id,
             resolution_limit=payload.resolution_limit,
             cookies_browser=payload.cookies_browser,
-            output_format=payload.format,
+            output_format="mp4",
         )
         db.refresh(author)
         db.refresh(video)

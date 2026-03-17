@@ -36,7 +36,6 @@ export function YouTubeStagingPage() {
   const settingsQuery = useSettings();
   const state = location.state as StagingState | null;
   const [resolutionLimit, setResolutionLimit] = useState("1080");
-  const [format, setFormat] = useState<"mp4" | "mkv" | "webm">("mp4");
   const duration = useMemo(() => formatDuration(state?.stage.duration_seconds ?? null), [state]);
   const intakeMutation = useMutation({
     mutationFn: intakeYouTubeUrl,
@@ -88,7 +87,6 @@ export function YouTubeStagingPage() {
       ...input,
       mode,
       resolution_limit: resolutionLimit ? Number(resolutionLimit) : null,
-      format,
     });
   }
 
@@ -153,40 +151,23 @@ export function YouTubeStagingPage() {
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="rounded-xl border bg-background p-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <label className="text-sm font-medium" htmlFor="staging-resolution-limit">
-                  Resolution
-                </label>
-                <select
-                  id="staging-resolution-limit"
-                  value={resolutionLimit}
-                  onChange={(event) => setResolutionLimit(event.target.value)}
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none transition-all focus:ring-1 focus:ring-ring"
-                >
-                  <option value="">Best available</option>
-                  <option value="2160">2160p</option>
-                  <option value="1440">1440p</option>
-                  <option value="1080">1080p</option>
-                  <option value="720">720p</option>
-                  <option value="480">480p</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium" htmlFor="staging-format">
-                  Format
-                </label>
-                <select
-                  id="staging-format"
-                  value={format}
-                  onChange={(event) => setFormat(event.target.value as "mp4" | "mkv" | "webm")}
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none transition-all focus:ring-1 focus:ring-ring"
-                >
-                  <option value="mp4">mp4</option>
-                  <option value="mkv">mkv</option>
-                  <option value="webm">webm</option>
-                </select>
-              </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium" htmlFor="staging-resolution-limit">
+                Resolution
+              </label>
+              <select
+                id="staging-resolution-limit"
+                value={resolutionLimit}
+                onChange={(event) => setResolutionLimit(event.target.value)}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none transition-all focus:ring-1 focus:ring-ring"
+              >
+                <option value="">Best available</option>
+                <option value="2160">2160p</option>
+                <option value="1440">1440p</option>
+                <option value="1080">1080p</option>
+                <option value="720">720p</option>
+                <option value="480">480p</option>
+              </select>
             </div>
           </div>
 
@@ -201,7 +182,7 @@ export function YouTubeStagingPage() {
                   {playlistPathPreview}
                 </span>
               </div>
-              <Button variant="secondary" className="mt-4 w-full" onClick={() => submitMode("playlist")} disabled={intakeMutation.isPending || !canSaveToPlaylist}>
+              <Button className="mt-4 w-full" onClick={() => submitMode("playlist")} disabled={intakeMutation.isPending || !canSaveToPlaylist}>
                 Save to Playlist
               </Button>
             </div>
@@ -216,7 +197,7 @@ export function YouTubeStagingPage() {
                   {channelPathPreview}
                 </span>
               </div>
-              <Button className="mt-4 w-full" onClick={() => submitMode("video")} disabled={intakeMutation.isPending || !canSaveToChannel}>
+              <Button variant="secondary" className="mt-4 w-full" onClick={() => submitMode("video")} disabled={intakeMutation.isPending || !canSaveToChannel}>
                 Save to Channel
               </Button>
             </div>
