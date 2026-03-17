@@ -35,7 +35,8 @@ def build_folder_path(
 
 
 def slugify_folder_name(value: str) -> str:
-    normalized = re.sub(r'[\x00-\x1f<>:"/\\|?*]+', "-", value)
+    normalized = value.normalize("NFKC") if hasattr(value, "normalize") else value
+    normalized = re.sub(r"[\p{P}\p{S}]+", " ", normalized, flags=re.UNICODE)
     normalized = re.sub(r"\s+", " ", normalized).strip(" .")
     return normalized or "playlist"
 
