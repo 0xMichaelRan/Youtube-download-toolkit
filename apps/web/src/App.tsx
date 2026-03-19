@@ -6,7 +6,8 @@ import { Header } from "./components/layout/header";
 import { stageYouTubeUrl } from "./api/client";
 import { useAppHealth } from "./features/health/use-app-health";
 import { useCookieBrowsers } from "./features/playlists/use-playlists";
-import { PlaylistsPage } from "./features/playlists/playlists-page";
+import { PlaylistListPage } from "./features/playlists/playlist-list-page";
+import { PlaylistDetailPage } from "./features/playlists/playlist-detail-page";
 import { AuthorsPage } from "./features/authors/authors-page";
 import { YouTubeStagingPage } from "./features/intake/youtube-staging-page";
 import { QueuePage } from "./features/queue/queue-page";
@@ -193,8 +194,8 @@ export function App() {
           <div className="max-w-7xl mx-auto">
             <Routes>
               <Route path="/" element={<HomePage />} />
-              <Route path="/playlists" element={<PlaylistsPage />} />
-              <Route path="/playlists/:playlistId" element={<PlaylistsPage />} />
+              <Route path="/playlists" element={<PlaylistListPage />} />
+              <Route path="/playlists/:playlistId" element={<PlaylistDetailPage />} />
               <Route path="/authors" element={<AuthorsPage />} />
               <Route path="/intake/youtube" element={<YouTubeStagingPage />} />
               <Route path="/queue" element={<QueuePage />} />
