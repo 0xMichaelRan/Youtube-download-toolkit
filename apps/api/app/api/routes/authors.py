@@ -4,30 +4,30 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.models import Author
-from app.schemas.author import AuthorListResponse, AuthorRead, AuthorVideoListResponse, AuthorVideoRead
-from app.services.authors import list_author_videos, list_authors
+from app.models import Channel
+from app.schemas.author import ChannelListResponse, ChannelRead, ChannelVideoListResponse, ChannelVideoRead
+from app.services.authors import list_channel_videos, list_channels
 
 router = APIRouter()
 
 
-@router.get("", response_model=AuthorListResponse)
-def get_authors(db: Session = Depends(get_db)) -> AuthorListResponse:
-    return AuthorListResponse(
-        items=[AuthorRead.model_validate(author) for author in list_authors(db)]
+@router.get("", response_model=ChannelListResponse)
+def get_channels(db: Session = Depends(get_db)) -> ChannelListResponse:
+    return ChannelListResponse(
+        items=[ChannelRead.model_validate(channel) for channel in list_channels(db)]
     )
 
 
-@router.get("/{author_id}/videos", response_model=AuthorVideoListResponse)
-def get_author_videos(
-    author_id: UUID, db: Session = Depends(get_db)
-) -> AuthorVideoListResponse:
-    author = db.get(Author, author_id)
-    if author is None:
+@router.get("/{channel_id}/videos", response_model=ChannelVideoListResponse)
+def get_channel_videos(
+    channel_id: UUID, db: Session = Depends(get_db)
+) -> ChannelVideoListResponse:
+    channel = db.get(Channel, channel_id)
+    if channel is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Author not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail="Channel not found"
         )
 
-    return AuthorVideoListResponse(
-        items=[AuthorVideoRead.model_validate(video) for video in list_author_videos(db, author_id)]
+    return ChannelVideoListResponse(
+        items=[ChannelVideoRead.model_validate(video) for video in list_channel_videos(db, channel_id)]
     )

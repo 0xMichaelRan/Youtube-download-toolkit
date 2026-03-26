@@ -7,13 +7,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.session import SessionLocal, get_db
-from app.models import Author, AuthorVideo, Playlist
-from app.schemas.author import AuthorRead, AuthorVideoRead
+from app.models import Channel, ChannelVideo, Playlist
+from app.schemas.author import ChannelRead, ChannelVideoRead
 from app.schemas.playlist import PlaylistRead
 from app.services.authors import (
-    download_author_video,
-    upsert_author_for_video,
-    upsert_author_video,
+    download_channel_video,
+    upsert_channel_for_video,
+    upsert_channel_video,
 )
 from app.services.playlists import prepare_new_playlist_folder, sync_playlist
 from app.services.ytdlp import YtDlpError, fetch_flat_playlist, fetch_video_metadata
@@ -31,8 +31,8 @@ class YouTubeIntakeRequest(BaseModel):
 class YouTubeIntakeResponse(BaseModel):
     kind: str
     playlist: PlaylistRead | None = None
-    author: AuthorRead | None = None
-    video: AuthorVideoRead | None = None
+    channel: ChannelRead | None = None
+    video: ChannelVideoRead | None = None
     downloaded_videos: int = 0
     failed_videos: int = 0
 
@@ -44,8 +44,8 @@ class YouTubeStageResponse(BaseModel):
     video_id: str | None = None
     playlist_title: str | None = None
     playlist_id: str | None = None
-    author_name: str | None = None
-    author_id: str | None = None
+    channel_name: str | None = None
+    channel_id: str | None = None
     thumbnail_url: str | None = None
     duration_seconds: int | None = None
     can_track_playlist: bool = False
@@ -61,8 +61,8 @@ def _is_playlist_mode(payload: YouTubeIntakeRequest) -> bool:
     )
 
 
-def _download_author_video_job(
-    author_id: UUID,
+def _download_channel_video_job(
+    channel_id: UUID,
     video_id: UUID,
     resolution_limit: int | None,
     cookies_browser: str | None,
@@ -70,13 +70,13 @@ def _download_author_video_job(
 ) -> None:
     db = SessionLocal()
     try:
-        author = db.get(Author, author_id)
-        video = db.get(AuthorVideo, video_id)
-        if author is None or video is None:
+        channel = db.get(Channel, channel_id)
+        video = db.get(ChannelVideo, video_id)
+        if channel is None or video is None:
             return
-        download_author_video(
+        download_channel_video(
             db,
-            author,
+            channel,
             video,
             resolution_limit=resolution_limit,
             cookies_browser=cookies_browser,
@@ -115,8 +115,8 @@ def stage_youtube_url(payload: YouTubeIntakeRequest) -> YouTubeStageResponse:
             video_id=snapshot.video_id,
             playlist_title=playlist_title,
             playlist_id=playlist_id,
-            author_name=snapshot.channel,
-            author_id=snapshot.channel_id,
+            channel_name=snapshot.channel,
+            channel_id=snapshot.channel_id,
             thumbnail_url=snapshot.thumbnail_url,
             duration_seconds=snapshot.duration_seconds,
             can_track_playlist=bool(playlist_id or _is_playlist_url(url)),
@@ -186,25 +186,25 @@ def intake_youtube_url(
             )
 
         snapshot = fetch_video_metadata(url, cookies_browser=payload.cookies_browser)
-        author = upsert_author_for_video(db, snapshot)
-        video = upsert_author_video(db, author, snapshot)
+        channel = upsert_channel_for_video(db, snapshot)
+        video = upsert_channel_video(db, channel, snapshot)
         db.commit()
-        db.refresh(author)
+        db.refresh(channel)
         db.refresh(video)
         background_tasks.add_task(
-            _download_author_video_job,
-            author.id,
+            _download_channel_video_job,
+            channel.id,
             video.id,
             resolution_limit=payload.resolution_limit,
             cookies_browser=payload.cookies_browser,
             output_format="mp4",
         )
-        db.refresh(author)
+        db.refresh(channel)
         db.refresh(video)
         return YouTubeIntakeResponse(
-            kind="author",
-            author=AuthorRead.model_validate(author),
-            video=AuthorVideoRead.model_validate(video),
+            kind="channel",
+            channel=ChannelRead.model_validate(channel),
+            video=ChannelVideoRead.model_validate(video),
             downloaded_videos=0,
             failed_videos=0,
         )

@@ -43,7 +43,7 @@ export function YouTubeStagingPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["playlists"] }),
         queryClient.invalidateQueries({ queryKey: ["videos"] }),
-        queryClient.invalidateQueries({ queryKey: ["authors"] }),
+        queryClient.invalidateQueries({ queryKey: ["channels"] }),
       ]);
       if (result.kind === "playlist" && result.playlist) {
         navigate(`/playlists/${result.playlist.id}`);
@@ -72,14 +72,14 @@ export function YouTubeStagingPage() {
 
   const { stage, input } = state;
   const title = stage.video_title ?? stage.playlist_title ?? "Untitled YouTube item";
-  const authorName = stage.author_name ?? stage.author_id ?? "Unknown";
+  const channelName = stage.channel_name ?? stage.channel_id ?? "Unknown";
   const playlistName = stage.playlist_title ?? stage.playlist_id ?? null;
   const canSaveToChannel = Boolean(stage.video_title);
   const canSaveToPlaylist = stage.can_track_playlist;
   const mediaRoot = settingsQuery.data?.media_root.trim() || "media_root";
-  const authorFolderName = sanitizeFolderName(authorName);
+  const channelFolderName = sanitizeFolderName(channelName);
   const playlistFolderName = sanitizeFolderName(playlistName ?? "title");
-  const channelPathPreview = `${mediaRoot}/Channels/${authorFolderName}`;
+  const channelPathPreview = `${mediaRoot}/Channels/${channelFolderName}`;
   const playlistPathPreview = `${mediaRoot}/Playlists/${playlistFolderName}`;
 
   async function submitMode(mode: "video" | "playlist") {
@@ -125,8 +125,8 @@ export function YouTubeStagingPage() {
                   <div className="mt-1 font-medium">{stage.video_title ?? "Not detected"}</div>
                 </div>
                 <div className="rounded-lg border bg-background p-4">
-                  <div className="text-xs font-semibold uppercase text-muted-foreground">Author</div>
-                  <div className="mt-1 font-medium">{authorName}</div>
+                  <div className="text-xs font-semibold uppercase text-muted-foreground">Channel</div>
+                  <div className="mt-1 font-medium">{channelName}</div>
                 </div>
                 <div className="rounded-lg border bg-background p-4">
                   <div className="text-xs font-semibold uppercase text-muted-foreground">Playlist</div>
@@ -205,9 +205,9 @@ export function YouTubeStagingPage() {
 
           {stage.kind === "video" && (
             <div className="flex justify-end">
-              <Button variant="outline" onClick={() => navigate("/authors")} disabled={intakeMutation.isPending}>
+              <Button variant="outline" onClick={() => navigate("/channels")} disabled={intakeMutation.isPending}>
                 <User size={16} className="mr-2" />
-                Browse authors
+                Browse channels
               </Button>
             </div>
           )}

@@ -1,19 +1,19 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 
-import { fetchAuthors, fetchAuthorVideos, type Author } from "../../api/client";
+import { fetchChannels, fetchChannelVideos, type Channel } from "../../api/client";
 
-export function useAuthors() {
+export function useChannels() {
   return useQuery({
-    queryKey: ["authors"],
-    queryFn: fetchAuthors,
+    queryKey: ["channels"],
+    queryFn: fetchChannels,
   });
 }
 
-export function useAuthorVideos(authors: Author[]) {
+export function useChannelVideos(channels: Channel[]) {
   return useQueries({
-    queries: authors.map((author) => ({
-      queryKey: ["author-videos", author.id],
-      queryFn: () => fetchAuthorVideos(author.id),
+    queries: channels.map((channel) => ({
+      queryKey: ["channel-videos", channel.id],
+      queryFn: () => fetchChannelVideos(channel.id),
       refetchInterval: 3000,
     })),
   });

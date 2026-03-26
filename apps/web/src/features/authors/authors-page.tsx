@@ -16,7 +16,7 @@ import { Badge } from "../../components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { formatRelativeTime, isUndownloadableError } from "../../utils";
 import { cn } from "../../utils/ui";
-import { useAuthorVideos, useAuthors } from "./use-authors";
+import { useChannelVideos, useChannels } from "./use-authors";
 
 function getVideoStatusRank(video: {
   downloaded: boolean;
@@ -48,26 +48,26 @@ function getVideoStatusLabel(video: {
   return "Queued";
 }
 
-export function AuthorsPage() {
+export function ChannelsPage() {
   const navigate = useNavigate();
-  const { data, isLoading } = useAuthors();
-  const authors = data?.items ?? [];
-  const activeAuthors = authors.filter((author) => author.active);
-  const authorVideoQueries = useAuthorVideos(authors);
-  const videosByAuthor = useMemo(
-    () => new Map(authors.map((author, index) => [author.id, authorVideoQueries[index]?.data?.items ?? []])),
-    [authorVideoQueries, authors],
+  const { data, isLoading } = useChannels();
+  const channels = data?.items ?? [];
+  const activeChannels = channels.filter((channel) => channel.active);
+  const channelVideoQueries = useChannelVideos(channels);
+  const videosByChannel = useMemo(
+    () => new Map(channels.map((channel, index) => [channel.id, channelVideoQueries[index]?.data?.items ?? []])),
+    [channelVideoQueries, channels],
   );
-  const totalVideos = Array.from(videosByAuthor.values()).reduce((total, videos) => total + videos.length, 0);
-  const downloadedVideos = Array.from(videosByAuthor.values()).reduce(
+  const totalVideos = Array.from(videosByChannel.values()).reduce((total, videos) => total + videos.length, 0);
+  const downloadedVideos = Array.from(videosByChannel.values()).reduce(
     (total, videos) => total + videos.filter((video) => video.downloaded).length,
     0,
   );
-  const failedVideos = Array.from(videosByAuthor.values()).reduce(
+  const failedVideos = Array.from(videosByChannel.values()).reduce(
     (total, videos) => total + videos.filter((video) => video.download_error).length,
     0,
   );
-  const inactiveAuthors = authors.length - activeAuthors.length;
+  const inactiveChannels = channels.length - activeChannels.length;
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -93,13 +93,13 @@ export function AuthorsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="border-border/60 bg-card/80 backdrop-blur">
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold">{isLoading ? "..." : authors.length}</div>
+            <div className="text-2xl font-bold">{isLoading ? "..." : channels.length}</div>
             <p className="mt-1 text-sm text-muted-foreground">Tracked Channels</p>
           </CardContent>
         </Card>
         <Card className="border-border/60 bg-card/80 backdrop-blur">
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-primary">{isLoading ? "..." : activeAuthors.length}</div>
+            <div className="text-2xl font-bold text-primary">{isLoading ? "..." : activeChannels.length}</div>
             <p className="mt-1 text-sm text-muted-foreground">Active Monitoring</p>
           </CardContent>
         </Card>
@@ -111,7 +111,7 @@ export function AuthorsPage() {
         </Card>
         <Card className="border-border/60 bg-card/80 backdrop-blur">
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-destructive">{inactiveAuthors}</div>
+            <div className="text-2xl font-bold text-destructive">{inactiveChannels}</div>
             <p className="mt-1 text-sm text-muted-foreground">Paused Channels</p>
           </CardContent>
         </Card>
@@ -124,7 +124,7 @@ export function AuthorsPage() {
             <CardDescription>Channels discovered from the dashboard intake flow appear here automatically.</CardDescription>
           </CardHeader>
           <CardContent>
-            {authors.length === 0 ? (
+            {channels.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted/30 px-6 py-12 text-center">
                 <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
                   <Users size={24} />
@@ -140,8 +140,8 @@ export function AuthorsPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                {authors.map((author) => (
-                  <div key={author.id} className="rounded-xl border border-border/60 bg-background/60 p-4 shadow-sm">
+                {channels.map((channel) => (
+                  <div key={channel.id} className="rounded-xl border border-border/60 bg-background/60 p-4 shadow-sm">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0 space-y-3">
                         <div className="flex items-center gap-3">
@@ -149,33 +149,33 @@ export function AuthorsPage() {
                             <User size={20} />
                           </div>
                           <div className="min-w-0">
-                            <div className="truncate font-semibold">{author.title}</div>
-                            <div className="truncate text-sm text-muted-foreground">{author.source_url}</div>
+                            <div className="truncate font-semibold">{channel.title}</div>
+                            <div className="truncate text-sm text-muted-foreground">{channel.source_url}</div>
                           </div>
                         </div>
 
                         <div className="flex flex-wrap gap-2">
-                          <Badge variant={author.active ? "success" : "secondary"}>
-                            {author.active ? "Active" : "Paused"}
+                          <Badge variant={channel.active ? "success" : "secondary"}>
+                            {channel.active ? "Active" : "Paused"}
                           </Badge>
-                          {author.channel_id ? <Badge variant="outline">Channel ID linked</Badge> : null}
-                          <Badge variant="outline">{videosByAuthor.get(author.id)?.length ?? 0} videos</Badge>
+                          {channel.channel_id ? <Badge variant="outline">Channel ID linked</Badge> : null}
+                          <Badge variant="outline">{videosByChannel.get(channel.id)?.length ?? 0} videos</Badge>
                           <Badge variant="outline">
-                            {(videosByAuthor.get(author.id) ?? []).filter((video) => video.downloaded).length} downloaded
+                            {(videosByChannel.get(channel.id) ?? []).filter((video) => video.downloaded).length} downloaded
                           </Badge>
                         </div>
 
                         <div className="space-y-1 text-sm">
-                          <div className="font-mono text-xs break-all text-muted-foreground">{author.folder_path}</div>
+                          <div className="font-mono text-xs break-all text-muted-foreground">{channel.folder_path}</div>
                           <div className="text-muted-foreground">
-                            {author.last_downloaded_at
-                              ? `Last download ${formatRelativeTime(author.last_downloaded_at)}`
+                            {channel.last_downloaded_at
+                              ? `Last download ${formatRelativeTime(channel.last_downloaded_at)}`
                               : "No downloads recorded yet"}
                           </div>
                         </div>
                       </div>
 
-                      <a href={author.source_url} target="_blank" rel="noreferrer">
+                      <a href={channel.source_url} target="_blank" rel="noreferrer">
                         <Button variant="outline" size="sm">
                           Open source
                         </Button>
@@ -183,7 +183,7 @@ export function AuthorsPage() {
                     </div>
 
                     <div className="mt-4 space-y-2">
-                      {(videosByAuthor.get(author.id) ?? [])
+                      {(videosByChannel.get(channel.id) ?? [])
                         .slice()
                         .sort((left, right) => getVideoStatusRank(left) - getVideoStatusRank(right))
                         .map((video) => (
@@ -217,7 +217,7 @@ export function AuthorsPage() {
                             </div>
                           </div>
                         ))}
-                      {(videosByAuthor.get(author.id) ?? []).length === 0 && (
+                      {(videosByChannel.get(channel.id) ?? []).length === 0 && (
                         <div className="rounded-lg bg-muted/30 p-3 text-sm text-muted-foreground">
                           No videos recorded for this channel yet.
                         </div>

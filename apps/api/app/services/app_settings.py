@@ -7,18 +7,18 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models import AppSetting, Author, Playlist
+from app.models import AppSetting, Channel, Playlist
 from app.schemas import AppSettingsRead, AppSettingsSyncRead, AppSettingsSyncResponse
 from app.services.library import (
     LibraryRescanResult,
     VIDEO_FILE_EXTENSIONS,
-    relink_author_videos,
+    relink_channel_videos,
     rescan_library,
 )
 
 MEDIA_ROOT_SETTING_NAME = "media_root"
 PLAYLISTS_ROOT_FOLDER = "Playlists"
-AUTHORS_ROOT_FOLDER = "Channels"
+CHANNELS_ROOT_FOLDER = "Channels"
 
 
 def get_media_root(db: Session | None = None) -> str:
@@ -54,15 +54,15 @@ def sync_media_root(db: Session) -> AppSettingsSyncResponse:
     db.commit()
 
     playlist_result = rescan_library(db)
-    author_result = _relink_author_library(db)
+    channel_result = _relink_channel_library(db)
     stats = _collect_media_root_stats(media_root, last_synced_at=_read_last_synced_at(db))
 
     return AppSettingsSyncResponse(
         **stats.model_dump(),
-        matched_videos=playlist_result.matched_local_videos + author_result.matched_local_videos,
-        relinked_videos=playlist_result.relinked_videos + author_result.relinked_videos,
-        missing_videos=playlist_result.missing_videos + author_result.missing_videos,
-        unchanged_videos=playlist_result.unchanged_videos + author_result.unchanged_videos,
+        matched_videos=playlist_result.matched_local_videos + channel_result.matched_local_videos,
+        relinked_videos=playlist_result.relinked_videos + channel_result.relinked_videos,
+        missing_videos=playlist_result.missing_videos + channel_result.missing_videos,
+        unchanged_videos=playlist_result.unchanged_videos + channel_result.unchanged_videos,
     )
 
 
@@ -87,7 +87,7 @@ def update_media_root(db: Session, media_root: str) -> AppSettingsRead:
 
 def _align_folder_paths(db: Session, media_root: str) -> None:
     _align_record_folder_paths(db, media_root, Playlist, PLAYLISTS_ROOT_FOLDER)
-    _align_record_folder_paths(db, media_root, Author, AUTHORS_ROOT_FOLDER)
+    _align_record_folder_paths(db, media_root, Channel, CHANNELS_ROOT_FOLDER)
 
     db.flush()
 
@@ -95,7 +95,7 @@ def _align_folder_paths(db: Session, media_root: str) -> None:
 def _align_record_folder_paths(
     db: Session,
     media_root: str,
-    model: type[Playlist] | type[Author],
+    model: type[Playlist] | type[Channel],
     root_folder: str,
 ) -> None:
     records = db.scalars(select(model)).all()
@@ -112,7 +112,7 @@ def _collect_media_root_stats(
     last_synced_at: datetime | None = None,
 ) -> AppSettingsSyncRead:
     playlists_root = Path(media_root).joinpath(PLAYLISTS_ROOT_FOLDER)
-    channels_root = Path(media_root).joinpath(AUTHORS_ROOT_FOLDER)
+    channels_root = Path(media_root).joinpath(CHANNELS_ROOT_FOLDER)
 
     playlists_present = _count_child_directories(playlists_root)
     channels_present = _count_child_directories(channels_root)
@@ -167,15 +167,15 @@ def _count_video_files(folder_path: Path) -> int:
     )
 
 
-def _relink_author_library(db: Session) -> LibraryRescanResult:
-    authors = db.scalars(select(Author).order_by(Author.created_at.asc())).all()
+def _relink_channel_library(db: Session) -> LibraryRescanResult:
+    channels = db.scalars(select(Channel).order_by(Channel.created_at.asc())).all()
     files_scanned = 0
     relinked_videos = 0
     missing_videos = 0
     unchanged_videos = 0
 
-    for author in authors:
-        result = relink_author_videos(db, author)
+    for channel in channels:
+        result = relink_channel_videos(db, channel)
         files_scanned += result.files_scanned
         relinked_videos += result.relinked_videos
         missing_videos += result.missing_videos
@@ -183,7 +183,7 @@ def _relink_author_library(db: Session) -> LibraryRescanResult:
 
     db.commit()
     return LibraryRescanResult(
-        playlists_scanned=len(authors),
+        playlists_scanned=len(channels),
         files_scanned=files_scanned,
         relinked_videos=relinked_videos,
         missing_videos=missing_videos,

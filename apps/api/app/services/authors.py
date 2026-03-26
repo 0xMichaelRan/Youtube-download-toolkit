@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models import Author, AuthorVideo
+from app.models import Channel, ChannelVideo
 from app.services.playlists import build_folder_path, slugify_folder_name
 from app.services.ytdlp import VideoSnapshot, download_video
 from app.services.activity import activity_registry
@@ -15,17 +15,17 @@ from app.services.activity import activity_registry
 logger = logging.getLogger(__name__)
 
 
-AUTHORS_ROOT_FOLDER = "Channels"
+CHANNELS_ROOT_FOLDER = "Channels"
 
 
-def _build_author_folder_path(db: Session, folder_name: str) -> str:
-    return build_folder_path(folder_name, db=db, root_folder=AUTHORS_ROOT_FOLDER)
+def _build_channel_folder_path(db: Session, folder_name: str) -> str:
+    return build_folder_path(folder_name, db=db, root_folder=CHANNELS_ROOT_FOLDER)
 
 
-def _resolve_unique_author_folder_name(
+def _resolve_unique_channel_folder_name(
     db: Session,
     preferred_name: str,
-    exclude_author_id: UUID | None = None,
+    exclude_channel_id: UUID | None = None,
     current_path: str | None = None,
 ) -> str:
     base_name = slugify_folder_name(preferred_name)
@@ -33,79 +33,79 @@ def _resolve_unique_author_folder_name(
 
     while True:
         candidate = base_name if suffix == 1 else f"{base_name}-{suffix}"
-        candidate_path = _build_author_folder_path(db, candidate)
+        candidate_path = _build_channel_folder_path(db, candidate)
 
-        folder_name_query = select(Author).where(Author.folder_name == candidate)
-        folder_path_query = select(Author).where(Author.folder_path == candidate_path)
-        if exclude_author_id:
-            folder_name_query = folder_name_query.where(Author.id != exclude_author_id)
-            folder_path_query = folder_path_query.where(Author.id != exclude_author_id)
+        folder_name_query = select(Channel).where(Channel.folder_name == candidate)
+        folder_path_query = select(Channel).where(Channel.folder_path == candidate_path)
+        if exclude_channel_id:
+            folder_name_query = folder_name_query.where(Channel.id != exclude_channel_id)
+            folder_path_query = folder_path_query.where(Channel.id != exclude_channel_id)
 
-        existing_author = db.scalar(folder_name_query)
+        existing_channel = db.scalar(folder_name_query)
         path_conflict = db.scalar(folder_path_query)
         filesystem_conflict = (
             Path(candidate_path).exists() and candidate_path != current_path
         )
 
-        if not existing_author and not path_conflict and not filesystem_conflict:
+        if not existing_channel and not path_conflict and not filesystem_conflict:
             return candidate
 
         suffix += 1
 
 
-def list_authors(db: Session) -> list[Author]:
-    return db.scalars(select(Author).order_by(Author.created_at.desc())).all()
+def list_channels(db: Session) -> list[Channel]:
+    return db.scalars(select(Channel).order_by(Channel.created_at.desc())).all()
 
 
-def list_author_videos(db: Session, author_id: UUID) -> list[AuthorVideo]:
+def list_channel_videos(db: Session, channel_id: UUID) -> list[ChannelVideo]:
     return db.scalars(
-        select(AuthorVideo)
-        .where(AuthorVideo.author_id == author_id)
-        .order_by(AuthorVideo.created_at.desc())
+        select(ChannelVideo)
+        .where(ChannelVideo.channel_id == channel_id)
+        .order_by(ChannelVideo.created_at.desc())
     ).all()
 
 
-def upsert_author_for_video(db: Session, snapshot: VideoSnapshot) -> Author:
+def upsert_channel_for_video(db: Session, snapshot: VideoSnapshot) -> Channel:
     source_url = snapshot.channel_url or snapshot.webpage_url
-    author = db.scalar(select(Author).where(Author.source_url == source_url))
-    if author is None and snapshot.channel_id:
-        author = db.scalar(select(Author).where(Author.channel_id == snapshot.channel_id))
+    channel = db.scalar(select(Channel).where(Channel.source_url == source_url))
+    if channel is None and snapshot.channel_id:
+        channel = db.scalar(select(Channel).where(Channel.channel_id == snapshot.channel_id))
 
-    title = snapshot.channel or "YouTube Author"
-    if author is None:
-        folder_name = _resolve_unique_author_folder_name(db, title)
-        author = Author(
+    title = snapshot.channel or "YouTube Channel"
+    if channel is None:
+        folder_name = _resolve_unique_channel_folder_name(db, title)
+        channel = Channel(
             source_url=source_url,
             channel_id=snapshot.channel_id,
             title=title,
             folder_name=folder_name,
-            folder_path=_build_author_folder_path(db, folder_name),
+            folder_path=_build_channel_folder_path(db, folder_name),
             active=True,
         )
-        db.add(author)
+        db.add(channel)
         db.flush()
     else:
-        author.channel_id = snapshot.channel_id or author.channel_id
-        author.title = title
-        author.source_url = source_url
-        target_folder_path = _build_author_folder_path(db, author.folder_name)
-        if author.folder_path != target_folder_path:
-            author.folder_path = target_folder_path
+        channel.channel_id = snapshot.channel_id or channel.channel_id
+        channel.title = title
+        channel.source_url = source_url
+        target_folder_path = _build_channel_folder_path(db, channel.folder_name)
+        if channel.folder_path != target_folder_path:
+            channel.folder_path = target_folder_path
 
-    return author
+    return channel
 
 
-def upsert_author_video(
-    db: Session, author: Author, snapshot: VideoSnapshot
-) -> AuthorVideo:
+def upsert_channel_video(
+    db: Session, channel: Channel, snapshot: VideoSnapshot
+) -> ChannelVideo:
     video = db.scalar(
-        select(AuthorVideo).where(
-            AuthorVideo.author_id == author.id,
-            AuthorVideo.video_id == snapshot.video_id,
+        select(ChannelVideo).where(
+            ChannelVideo.channel_id == channel.id,
+            ChannelVideo.video_id == snapshot.video_id,
         )
     )
     if video is None:
-        video = AuthorVideo(author_id=author.id, video_id=snapshot.video_id)
+        video = ChannelVideo(channel_id=channel.id, video_id=snapshot.video_id)
         db.add(video)
 
     video.title = snapshot.title
@@ -117,15 +117,15 @@ def upsert_author_video(
     return video
 
 
-def download_author_video(
+def download_channel_video(
     db: Session,
-    author: Author,
-    video: AuthorVideo,
+    channel: Channel,
+    video: ChannelVideo,
     resolution_limit: int | None = None,
     cookies_browser: str | None = None,
     output_format: str = "mp4",
 ) -> tuple[int, int]:
-    output_dir = Path(author.folder_path)
+    output_dir = Path(channel.folder_path)
     output_dir.mkdir(parents=True, exist_ok=True)
     output_template = str(output_dir / "%(upload_date)s %(title)s.%(ext)s")
     resolved_cookies_browser = cookies_browser or settings.default_cookies_browser
@@ -136,7 +136,7 @@ def download_author_video(
         items_total=1,
     )
     logger.info(
-        "Starting author video download title=%s cookies_browser=%s resolution_limit=%s format=%s output_dir=%s",
+        "Starting channel video download title=%s cookies_browser=%s resolution_limit=%s format=%s output_dir=%s",
         video.title,
         resolved_cookies_browser,
         resolution_limit,
@@ -146,7 +146,7 @@ def download_author_video(
 
     def handle_progress(progress: str) -> None:
         logger.info(
-            "Author video download progress title=%s cookies_browser=%s progress=%s",
+            "Channel video download progress title=%s cookies_browser=%s progress=%s",
             video.title,
             resolved_cookies_browser,
             progress,
@@ -175,7 +175,7 @@ def download_author_video(
         video.download_error = str(exc)
         db.commit()
         logger.exception(
-            "Author video download failed title=%s cookies_browser=%s",
+            "Channel video download failed title=%s cookies_browser=%s",
             video.title,
             resolved_cookies_browser,
         )
@@ -188,10 +188,10 @@ def download_author_video(
     if result.upload_date is not None:
         video.upload_date = result.upload_date.date()
     video.download_error = None
-    author.last_downloaded_at = datetime.now(UTC)
+    channel.last_downloaded_at = datetime.now(UTC)
     db.commit()
     logger.info(
-        "Author video download complete title=%s cookies_browser=%s local_path=%s",
+        "Channel video download complete title=%s cookies_browser=%s local_path=%s",
         video.title,
         resolved_cookies_browser,
         result.local_path,

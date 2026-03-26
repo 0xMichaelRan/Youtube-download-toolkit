@@ -15,6 +15,12 @@ from app.schemas.playlist import (
     PlaylistRead,
     PlaylistUpdate,
 )
+from app.schemas.author import (
+    ChannelListResponse,
+    ChannelRead,
+    ChannelVideoListResponse,
+    ChannelVideoRead,
+)
 from app.schemas.video import VideoListResponse, VideoRead
 
 __all__ = [
@@ -29,6 +35,10 @@ __all__ = [
     "PlaylistListResponse",
     "PlaylistRead",
     "PlaylistUpdate",
+    "ChannelListResponse",
+    "ChannelRead",
+    "ChannelVideoListResponse",
+    "ChannelVideoRead",
     "VideoListResponse",
     "VideoRead",
 ]

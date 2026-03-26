@@ -47,7 +47,7 @@ export function useSyncSettings() {
         queryClient.invalidateQueries({ queryKey: ["playlists"] }),
         queryClient.invalidateQueries({ queryKey: ["playlist-videos"] }),
         queryClient.invalidateQueries({ queryKey: ["videos"] }),
-        queryClient.invalidateQueries({ queryKey: ["authors"] }),
+        queryClient.invalidateQueries({ queryKey: ["channels"] }),
       ]);
     },
   });

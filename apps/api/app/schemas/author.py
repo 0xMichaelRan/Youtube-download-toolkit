@@ -4,7 +4,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 
 
-class AuthorRead(BaseModel):
+class ChannelRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -19,11 +19,11 @@ class AuthorRead(BaseModel):
     updated_at: datetime
 
 
-class AuthorVideoRead(BaseModel):
+class ChannelVideoRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    author_id: UUID
+    channel_id: UUID
     video_id: str
     title: str
     upload_date: date | None
@@ -39,9 +39,9 @@ class AuthorVideoRead(BaseModel):
     updated_at: datetime
 
 
-class AuthorListResponse(BaseModel):
-    items: list[AuthorRead]
+class ChannelListResponse(BaseModel):
+    items: list[ChannelRead]
 
 
-class AuthorVideoListResponse(BaseModel):
-    items: list[AuthorVideoRead]
+class ChannelVideoListResponse(BaseModel):
+    items: list[ChannelVideoRead]

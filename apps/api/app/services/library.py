@@ -5,7 +5,7 @@ import re
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Author, AuthorVideo, Playlist, Video
+from app.models import Channel, ChannelVideo, Playlist, Video
 from app.services.activity import activity_registry
 
 
@@ -92,13 +92,13 @@ def relink_playlist_videos(db: Session, playlist: Playlist) -> LibraryRescanResu
     return _relink_videos_in_folder(Path(playlist.folder_path), videos)
 
 
-def relink_author_videos(db: Session, author: Author) -> LibraryRescanResult:
-    videos = db.scalars(select(AuthorVideo).where(AuthorVideo.author_id == author.id)).all()
-    return _relink_videos_in_folder(Path(author.folder_path), videos)
+def relink_channel_videos(db: Session, channel: Channel) -> LibraryRescanResult:
+    videos = db.scalars(select(ChannelVideo).where(ChannelVideo.channel_id == channel.id)).all()
+    return _relink_videos_in_folder(Path(channel.folder_path), videos)
 
 
 def _relink_videos_in_folder(
-    folder_path: Path, videos: list[Video | AuthorVideo]
+    folder_path: Path, videos: list[Video | ChannelVideo]
 ) -> LibraryRescanResult:
     folder_files = _collect_playlist_files(folder_path)
     files_by_normalized_stem, files_by_stripped_prefix_stem = _build_normalized_indexes(
@@ -179,7 +179,7 @@ def _build_normalized_indexes(
 
 
 def _match_video_file(
-    video: Video | AuthorVideo,
+    video: Video | ChannelVideo,
     files_by_normalized_stem: dict[str, list[Path]],
     files_by_stripped_prefix_stem: dict[str, list[Path]],
 ) -> Path | None:
@@ -207,7 +207,7 @@ def _match_video_file(
     return None
 
 
-def _expected_stem(video: Video | AuthorVideo) -> str:
+def _expected_stem(video: Video | ChannelVideo) -> str:
     if video.upload_date is not None:
         return f"{video.upload_date.strftime('%Y%m%d')} {video.title}"
     return video.title
@@ -253,7 +253,7 @@ __all__ = [
     "list_playlist_videos",
     "prepare_new_playlist_folder",
     "resolve_unique_folder_name",
-    "relink_author_videos",
+    "relink_channel_videos",
     "relink_playlist_videos",
     "slugify_folder_name",
     "sync_playlist",

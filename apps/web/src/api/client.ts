@@ -14,8 +14,9 @@ export type Playlist = {
   use_title_as_folder: boolean;
   resolution_limit: number | null;
   active: boolean;
-  last_checked_at: string | null;
   last_downloaded_at: string | null;
+  last_checked_at: string | null;
+  last_synced_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -26,6 +27,7 @@ export type PlaylistListResponse = {
 
 export type Video = {
   id: string;
+  channel_id: string;
   playlist_id: string;
   video_id: string;
   title: string;
@@ -85,7 +87,7 @@ export type DownloadNewResponse = {
   failed_videos: number;
 };
 
-export type Author = {
+export type Channel = {
   id: string;
   source_url: string;
   channel_id: string | null;
@@ -98,9 +100,9 @@ export type Author = {
   updated_at: string;
 };
 
-export type AuthorVideo = {
+export type ChannelVideo = {
   id: string;
-  author_id: string;
+  channel_id: string;
   video_id: string;
   title: string;
   upload_date: string | null;
@@ -116,12 +118,12 @@ export type AuthorVideo = {
   updated_at: string;
 };
 
-export type AuthorListResponse = {
-  items: Author[];
+export type ChannelListResponse = {
+  items: Channel[];
 };
 
-export type AuthorVideoListResponse = {
-  items: AuthorVideo[];
+export type ChannelVideoListResponse = {
+  items: ChannelVideo[];
 };
 
 export type AppSettings = {
@@ -165,18 +167,18 @@ export type YouTubeStageResponse = {
   video_id: string | null;
   playlist_title: string | null;
   playlist_id: string | null;
-  author_name: string | null;
-  author_id: string | null;
+  channel_name: string | null;
+  channel_id: string | null;
   thumbnail_url: string | null;
   duration_seconds: number | null;
   can_track_playlist: boolean;
 };
 
 export type YouTubeIntakeResponse = {
-  kind: "playlist" | "author";
+  kind: "playlist" | "channel";
   playlist: Playlist | null;
-  author: Author | null;
-  video: AuthorVideo | null;
+  channel: Channel | null;
+  video: ChannelVideo | null;
   downloaded_videos: number;
   failed_videos: number;
 };
@@ -259,12 +261,12 @@ export async function fetchCookieBrowsers(): Promise<CookieBrowserAvailabilityRe
   return request<CookieBrowserAvailabilityResponse>("/playlists/cookie-browsers");
 }
 
-export async function fetchAuthors(): Promise<AuthorListResponse> {
-  return request<AuthorListResponse>("/authors");
+export async function fetchChannels(): Promise<ChannelListResponse> {
+  return request<ChannelListResponse>("/channels");
 }
 
-export async function fetchAuthorVideos(authorId: string): Promise<AuthorVideoListResponse> {
-  return request<AuthorVideoListResponse>(`/authors/${authorId}/videos`);
+export async function fetchChannelVideos(channelId: string): Promise<ChannelVideoListResponse> {
+  return request<ChannelVideoListResponse>(`/channels/${channelId}/videos`);
 }
 
 export async function fetchSettings(): Promise<AppSettings> {

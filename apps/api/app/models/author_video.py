@@ -9,12 +9,12 @@ from sqlalchemy.types import Uuid
 from app.db.base import Base
 
 
-class AuthorVideo(Base):
-    __tablename__ = "author_videos"
+class ChannelVideo(Base):
+    __tablename__ = "channel_videos"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    author_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("authors.id", ondelete="CASCADE"), nullable=False
+    channel_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("channels.id", ondelete="CASCADE"), nullable=False
     )
     video_id: Mapped[str] = mapped_column(Text, nullable=False)
     title: Mapped[str] = mapped_column(Text, nullable=False)
@@ -43,4 +43,4 @@ class AuthorVideo(Base):
         onupdate=func.now(),
     )
 
-    author = relationship("Author", back_populates="videos")
+    channel = relationship("Channel", back_populates="videos")

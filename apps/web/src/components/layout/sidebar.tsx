@@ -24,7 +24,7 @@ const navItems = [
     icon: ListMusic,
   },
   {
-    to: "/authors",
+    to: "/channels",
     label: "Channels",
     icon: Users,
   },

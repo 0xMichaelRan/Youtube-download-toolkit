@@ -8,8 +8,8 @@ from sqlalchemy.types import Uuid
 from app.db.base import Base
 
 
-class Author(Base):
-    __tablename__ = "authors"
+class Channel(Base):
+    __tablename__ = "channels"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     source_url: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
@@ -34,5 +34,5 @@ class Author(Base):
     )
 
     videos = relationship(
-        "AuthorVideo", back_populates="author", cascade="all, delete-orphan"
+        "ChannelVideo", back_populates="channel", cascade="all, delete-orphan"
     )
