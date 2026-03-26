@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.routes import activity, authors as channels, health, intake, library, playlists, settings, videos
+from app.api.routes import activity, channels, health, intake, library, playlists, settings, videos
 
 api_router = APIRouter()
 api_router.include_router(activity.router, prefix="/activity", tags=["activity"])
