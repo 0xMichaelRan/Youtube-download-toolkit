@@ -16,7 +16,7 @@ import { Badge } from "../../components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { formatRelativeTime, isUndownloadableError } from "../../utils";
 import { cn } from "../../utils/ui";
-import { useChannelVideos, useChannels } from "./use-authors";
+import { useChannelVideos, useChannels } from "./use-channels";
 
 function getVideoStatusRank(video: {
   downloaded: boolean;

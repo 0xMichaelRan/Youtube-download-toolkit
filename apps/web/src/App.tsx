@@ -8,7 +8,7 @@ import { useAppHealth } from "./features/health/use-app-health";
 import { useCookieBrowsers } from "./features/playlists/use-playlists";
 import { PlaylistListPage } from "./features/playlists/playlist-list-page";
 import { PlaylistDetailPage } from "./features/playlists/playlist-detail-page";
-import { ChannelsPage } from "./features/authors/authors-page";
+import { ChannelsPage } from "./features/channels/channels-page";
 import { YouTubeStagingPage } from "./features/intake/youtube-staging-page";
 import { QueuePage } from "./features/queue/queue-page";
 import { SettingsPage } from "./features/settings/settings-page";

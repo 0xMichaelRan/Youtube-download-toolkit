@@ -8,9 +8,9 @@ from sqlalchemy.orm import Session
 
 from app.db.session import SessionLocal, get_db
 from app.models import Channel, ChannelVideo, Playlist
-from app.schemas.author import ChannelRead, ChannelVideoRead
+from app.schemas.channel import ChannelRead, ChannelVideoRead
 from app.schemas.playlist import PlaylistRead
-from app.services.authors import (
+from app.services.channels import (
     download_channel_video,
     upsert_channel_for_video,
     upsert_channel_video,

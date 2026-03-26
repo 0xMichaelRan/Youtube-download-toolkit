@@ -15,7 +15,7 @@ from app.schemas.playlist import (
     PlaylistRead,
     PlaylistUpdate,
 )
-from app.schemas.author import (
+from app.schemas.channel import (
     ChannelListResponse,
     ChannelRead,
     ChannelVideoListResponse,

@@ -5,8 +5,8 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models import Channel
-from app.schemas.author import ChannelListResponse, ChannelRead, ChannelVideoListResponse, ChannelVideoRead
-from app.services.authors import list_channel_videos, list_channels
+from app.schemas.channel import ChannelListResponse, ChannelRead, ChannelVideoListResponse, ChannelVideoRead
+from app.services.channels import list_channel_videos, list_channels
 
 router = APIRouter()
 
