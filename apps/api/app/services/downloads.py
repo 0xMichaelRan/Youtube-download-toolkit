@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Playlist, Video
+from app.models import Playlist, PlaylistVideo
 from app.core.config import settings
 from app.services.activity import activity_registry
 from app.services.ytdlp import (
@@ -64,7 +64,7 @@ def _is_unusable_browser_error(message: str) -> bool:
 def _download_videos(
     db: Session,
     playlist: Playlist,
-    videos: list[Video],
+    videos: list[PlaylistVideo],
     cookies_browser: str | None = None,
 ) -> tuple[int, int, int]:
     downloaded_count = 0

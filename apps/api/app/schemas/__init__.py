@@ -21,7 +21,7 @@ from app.schemas.channel import (
     ChannelVideoListResponse,
     ChannelVideoRead,
 )
-from app.schemas.video import VideoListResponse, VideoRead
+from app.schemas.playlist_video import PlaylistVideoListResponse, PlaylistVideoRead
 
 __all__ = [
     "ActivityRead",
@@ -39,6 +39,6 @@ __all__ = [
     "ChannelRead",
     "ChannelVideoListResponse",
     "ChannelVideoRead",
-    "VideoListResponse",
-    "VideoRead",
+    "PlaylistVideoListResponse",
+    "PlaylistVideoRead",
 ]

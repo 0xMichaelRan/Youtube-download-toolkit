@@ -42,7 +42,7 @@ export function YouTubeStagingPage() {
     onSuccess: async (result) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["playlists"] }),
-        queryClient.invalidateQueries({ queryKey: ["videos"] }),
+        queryClient.invalidateQueries({ queryKey: ["playlist-videos"] }),
         queryClient.invalidateQueries({ queryKey: ["channels"] }),
       ]);
       if (result.kind === "playlist" && result.playlist) {

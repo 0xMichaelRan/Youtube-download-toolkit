@@ -93,8 +93,8 @@ export function SettingsPage() {
       tone: "neutral" as const,
     },
     {
-      label: "Videos present",
-      value: syncStatsDisplay?.videos_present ?? 0,
+      label: "Playlist videos present",
+      value: syncStatsDisplay?.playlist_videos_present ?? 0,
       icon: CheckCircle2,
       tone: "healthy" as const,
     },

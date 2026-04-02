@@ -40,6 +40,6 @@ class Playlist(Base):
         onupdate=func.now(),
     )
 
-    videos = relationship(
-        "Video", back_populates="playlist", cascade="all, delete-orphan"
+    playlist_videos = relationship(
+        "PlaylistVideo", back_populates="playlist", cascade="all, delete-orphan"
     )

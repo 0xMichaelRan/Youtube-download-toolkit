@@ -5,14 +5,14 @@ import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
 import { cn } from "../../utils/ui";
-import { usePlaylists, useRescanLibrary, useVideos } from "./use-playlists";
+import { useAllPlaylistVideos, usePlaylists, useRescanLibrary } from "./use-playlists";
 import { FormState, initialFormState, PlaylistFilter } from "./types";
 import { CreatePlaylistModal } from "./components/create-playlist-modal";
 
 export function PlaylistListPage() {
   const navigate = useNavigate();
   const { data, isLoading } = usePlaylists();
-  const videos = useVideos();
+  const videos = useAllPlaylistVideos();
   const rescanLibrary = useRescanLibrary();
   const [form, setForm] = useState<FormState>(initialFormState);
   const [playlistFilter, setPlaylistFilter] = useState<PlaylistFilter>("active");

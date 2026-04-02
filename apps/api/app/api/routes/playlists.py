@@ -28,7 +28,7 @@ from app.services.playlists import (
     sync_playlist,
 )
 from app.services.ytdlp import list_available_cookie_browsers
-from app.schemas.video import VideoListResponse, VideoRead
+from app.schemas.playlist_video import PlaylistVideoListResponse, PlaylistVideoRead
 from pydantic import BaseModel, Field
 
 router = APIRouter()
@@ -167,10 +167,10 @@ def update_playlist(
     return PlaylistRead.model_validate(playlist)
 
 
-@router.get("/{playlist_id}/videos", response_model=VideoListResponse)
+@router.get("/{playlist_id}/videos", response_model=PlaylistVideoListResponse)
 def get_playlist_videos(
     playlist_id: UUID, db: Session = Depends(get_db)
-) -> VideoListResponse:
+) -> PlaylistVideoListResponse:
     playlist = db.get(Playlist, playlist_id)
     if playlist is None:
         raise HTTPException(
@@ -178,8 +178,8 @@ def get_playlist_videos(
         )
 
     videos = list_playlist_videos(db, playlist_id)
-    return VideoListResponse(
-        items=[VideoRead.model_validate(video) for video in videos]
+    return PlaylistVideoListResponse(
+        items=[PlaylistVideoRead.model_validate(video) for video in videos]
     )
 
 

@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Playlist, Video
+from app.models import Playlist, PlaylistVideo
 from app.services.app_settings import get_media_root
 from app.services.activity import activity_registry
 from app.services.library import relink_playlist_videos
@@ -205,7 +205,7 @@ def _upsert_playlist_entries(
     existing_videos = {
         video.video_id: video
         for video in db.scalars(
-            select(Video).where(Video.playlist_id == playlist.id)
+            select(PlaylistVideo).where(PlaylistVideo.playlist_id == playlist.id)
         ).all()
     }
     created_count = 0
@@ -215,7 +215,7 @@ def _upsert_playlist_entries(
         # Treat later occurrences as metadata refreshes for the same row.
         video = existing_videos.get(entry.video_id)
         if video is None:
-            video = Video(
+            video = PlaylistVideo(
                 playlist_id=playlist.id,
                 playlist_index=playlist_index,
                 video_id=entry.video_id,
@@ -246,11 +246,11 @@ def _upsert_playlist_entries(
     return created_count
 
 
-def list_playlist_videos(db: Session, playlist_id: UUID) -> list[Video]:
+def list_playlist_videos(db: Session, playlist_id: UUID) -> list[PlaylistVideo]:
     return db.scalars(
-        select(Video)
-        .where(Video.playlist_id == playlist_id)
-        .order_by(Video.playlist_index.asc(), Video.created_at.asc())
+        select(PlaylistVideo)
+        .where(PlaylistVideo.playlist_id == playlist_id)
+        .order_by(PlaylistVideo.playlist_index.asc(), PlaylistVideo.created_at.asc())
     ).all()
 
 

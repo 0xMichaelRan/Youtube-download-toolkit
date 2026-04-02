@@ -6,9 +6,9 @@ import {
   downloadVideo,
   downloadNewVideos,
   fetchCookieBrowsers,
+  fetchAllPlaylistVideos,
   fetchPlaylistVideos,
   fetchPlaylists,
-  fetchVideos,
   rescanLibrary,
   syncPlaylist,
   type CreatePlaylistInput,
@@ -52,7 +52,7 @@ export function useSyncPlaylist() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["playlists"] }),
         queryClient.invalidateQueries({ queryKey: ["playlist-videos", variables.playlistId] }),
-        queryClient.invalidateQueries({ queryKey: ["videos"] }),
+        queryClient.invalidateQueries({ queryKey: ["playlist-videos"] }),
       ]);
     },
   });
@@ -66,10 +66,10 @@ export function usePlaylistVideos(playlistId: string | null) {
   });
 }
 
-export function useVideos() {
+export function useAllPlaylistVideos() {
   return useQuery({
-    queryKey: ["videos"],
-    queryFn: fetchVideos,
+    queryKey: ["playlist-videos"],
+    queryFn: fetchAllPlaylistVideos,
   });
 }
 
@@ -90,7 +90,7 @@ export function useDownloadNewVideos() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["playlists"] }),
         queryClient.invalidateQueries({ queryKey: ["playlist-videos", variables.playlistId] }),
-        queryClient.invalidateQueries({ queryKey: ["videos"] }),
+        queryClient.invalidateQueries({ queryKey: ["playlist-videos"] }),
       ]);
     },
   });
@@ -113,7 +113,7 @@ export function useDownloadVideo() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["playlists"] }),
         queryClient.invalidateQueries({ queryKey: ["playlist-videos", variables.playlistId] }),
-        queryClient.invalidateQueries({ queryKey: ["videos"] }),
+        queryClient.invalidateQueries({ queryKey: ["playlist-videos"] }),
       ]);
     },
   });
@@ -129,7 +129,7 @@ export function useUpdatePlaylist() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["playlists"] }),
         queryClient.invalidateQueries({ queryKey: ["playlist-videos", variables.playlistId] }),
-        queryClient.invalidateQueries({ queryKey: ["videos"] }),
+        queryClient.invalidateQueries({ queryKey: ["playlist-videos"] }),
       ]);
     },
   });
@@ -144,7 +144,6 @@ export function useDeletePlaylist() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["playlists"] }),
         queryClient.invalidateQueries({ queryKey: ["playlist-videos"] }),
-        queryClient.invalidateQueries({ queryKey: ["videos"] }),
       ]);
     },
   });
@@ -159,7 +158,6 @@ export function useRescanLibrary() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["playlists"] }),
         queryClient.invalidateQueries({ queryKey: ["playlist-videos"] }),
-        queryClient.invalidateQueries({ queryKey: ["videos"] }),
       ]);
     },
   });

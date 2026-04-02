@@ -4,7 +4,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 
 
-class VideoRead(BaseModel):
+class PlaylistVideoRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -25,5 +25,5 @@ class VideoRead(BaseModel):
     updated_at: datetime
 
 
-class VideoListResponse(BaseModel):
-    items: list[VideoRead]
+class PlaylistVideoListResponse(BaseModel):
+    items: list[PlaylistVideoRead]

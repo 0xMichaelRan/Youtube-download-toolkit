@@ -25,9 +25,8 @@ export type PlaylistListResponse = {
   items: Playlist[];
 };
 
-export type Video = {
+export type PlaylistVideo = {
   id: string;
-  channel_id: string;
   playlist_id: string;
   video_id: string;
   title: string;
@@ -45,8 +44,8 @@ export type Video = {
   updated_at: string;
 };
 
-export type VideoListResponse = {
-  items: Video[];
+export type PlaylistVideoListResponse = {
+  items: PlaylistVideo[];
 };
 
 export type CreatePlaylistInput = {
@@ -142,7 +141,7 @@ export type AppSettingsPickFolderResponse = {
 export type SettingsSyncStats = {
   playlists_present: number;
   channels_present: number;
-  videos_present: number;
+  playlist_videos_present: number;
   last_synced_at: string | null;
 };
 
@@ -332,12 +331,12 @@ export async function syncPlaylist(playlistId: string, language?: string): Promi
   });
 }
 
-export async function fetchPlaylistVideos(playlistId: string): Promise<VideoListResponse> {
-  return request<VideoListResponse>(`/playlists/${playlistId}/videos`);
+export async function fetchPlaylistVideos(playlistId: string): Promise<PlaylistVideoListResponse> {
+  return request<PlaylistVideoListResponse>(`/playlists/${playlistId}/videos`);
 }
 
-export async function fetchVideos(): Promise<VideoListResponse> {
-  return request<VideoListResponse>("/videos");
+export async function fetchAllPlaylistVideos(): Promise<PlaylistVideoListResponse> {
+  return request<PlaylistVideoListResponse>("/playlist-videos");
 }
 
 export async function downloadNewVideos(

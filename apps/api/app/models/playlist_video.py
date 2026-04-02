@@ -9,8 +9,8 @@ from sqlalchemy.types import Uuid
 from app.db.base import Base
 
 
-class Video(Base):
-    __tablename__ = "videos"
+class PlaylistVideo(Base):
+    __tablename__ = "playlist_videos"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     playlist_id: Mapped[uuid.UUID] = mapped_column(
@@ -49,4 +49,4 @@ class Video(Base):
         onupdate=func.now(),
     )
 
-    playlist = relationship("Playlist", back_populates="videos")
+    playlist = relationship("Playlist", back_populates="playlist_videos")

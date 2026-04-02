@@ -46,7 +46,6 @@ export function useSyncSettings() {
         queryClient.invalidateQueries({ queryKey: ["settings-sync"] }),
         queryClient.invalidateQueries({ queryKey: ["playlists"] }),
         queryClient.invalidateQueries({ queryKey: ["playlist-videos"] }),
-        queryClient.invalidateQueries({ queryKey: ["videos"] }),
         queryClient.invalidateQueries({ queryKey: ["channels"] }),
       ]);
     },

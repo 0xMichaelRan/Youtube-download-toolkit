@@ -4,7 +4,7 @@ import { Badge } from "../../../components/ui/badge";
 import { batchSizeOptions } from "../types";
 import { useCookieBrowsers, useDownloadNewVideos } from "../use-playlists";
 
-type Video = {
+type PlaylistVideo = {
   id: string;
   title: string;
   downloaded: boolean;
@@ -16,7 +16,7 @@ type DownloadModalProps = {
   onClose: () => void;
   playlistId: string | null;
   playlistTitle: string;
-  nextBatchVideos: Video[];
+  nextBatchVideos: PlaylistVideo[];
   downloadBatchSize: string;
   setDownloadBatchSize: (size: string) => void;
   downloadBrowser: string;

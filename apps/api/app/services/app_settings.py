@@ -116,12 +116,12 @@ def _collect_media_root_stats(
 
     playlists_present = _count_child_directories(playlists_root)
     channels_present = _count_child_directories(channels_root)
-    videos_present = _count_video_files(playlists_root) + _count_video_files(channels_root)
+    playlist_videos_present = _count_video_files(playlists_root)
 
     return AppSettingsSyncRead(
         playlists_present=playlists_present,
         channels_present=channels_present,
-        videos_present=videos_present,
+        playlist_videos_present=playlist_videos_present,
         last_synced_at=last_synced_at,
     )
 

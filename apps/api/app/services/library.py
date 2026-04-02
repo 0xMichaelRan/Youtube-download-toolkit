@@ -5,7 +5,7 @@ import re
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Channel, ChannelVideo, Playlist, Video
+from app.models import Channel, ChannelVideo, Playlist, PlaylistVideo
 from app.services.activity import activity_registry
 
 
@@ -88,7 +88,7 @@ def rescan_library(db: Session) -> LibraryRescanResult:
 
 
 def relink_playlist_videos(db: Session, playlist: Playlist) -> LibraryRescanResult:
-    videos = db.scalars(select(Video).where(Video.playlist_id == playlist.id)).all()
+    videos = db.scalars(select(PlaylistVideo).where(PlaylistVideo.playlist_id == playlist.id)).all()
     return _relink_videos_in_folder(Path(playlist.folder_path), videos)
 
 
@@ -98,7 +98,7 @@ def relink_channel_videos(db: Session, channel: Channel) -> LibraryRescanResult:
 
 
 def _relink_videos_in_folder(
-    folder_path: Path, videos: list[Video | ChannelVideo]
+    folder_path: Path, videos: list[PlaylistVideo | ChannelVideo]
 ) -> LibraryRescanResult:
     folder_files = _collect_playlist_files(folder_path)
     files_by_normalized_stem, files_by_stripped_prefix_stem = _build_normalized_indexes(
@@ -179,7 +179,7 @@ def _build_normalized_indexes(
 
 
 def _match_video_file(
-    video: Video | ChannelVideo,
+    video: PlaylistVideo | ChannelVideo,
     files_by_normalized_stem: dict[str, list[Path]],
     files_by_stripped_prefix_stem: dict[str, list[Path]],
 ) -> Path | None:
@@ -207,7 +207,7 @@ def _match_video_file(
     return None
 
 
-def _expected_stem(video: Video | ChannelVideo) -> str:
+def _expected_stem(video: PlaylistVideo | ChannelVideo) -> str:
     if video.upload_date is not None:
         return f"{video.upload_date.strftime('%Y%m%d')} {video.title}"
     return video.title
