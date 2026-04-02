@@ -344,16 +344,16 @@ def download_missing_videos(
         raise ValueError("Inactive playlists cannot download videos")
 
     missing_videos = db.scalars(
-        select(Video)
+        select(PlaylistVideo)
         .where(
-            Video.playlist_id == playlist_id,
-            Video.downloaded.is_(False),
+            PlaylistVideo.playlist_id == playlist_id,
+            PlaylistVideo.downloaded.is_(False),
             or_(
-                Video.download_error.is_(None),
-                ~Video.download_error.like(f"{UNDOWNLOADABLE_PREFIX}%"),
+                PlaylistVideo.download_error.is_(None),
+                ~PlaylistVideo.download_error.like(f"{UNDOWNLOADABLE_PREFIX}%"),
             ),
         )
-        .order_by(Video.playlist_index.asc(), Video.created_at.asc())
+        .order_by(PlaylistVideo.playlist_index.asc(), PlaylistVideo.created_at.asc())
         .limit(batch_size)
     ).all()
 
@@ -371,7 +371,7 @@ def download_single_video(
     playlist_id: UUID,
     video_id: UUID,
     cookies_browser: str | None = None,
-) -> tuple[Playlist, Video, int, int, int]:
+) -> tuple[Playlist, PlaylistVideo, int, int, int]:
     playlist = db.get(Playlist, playlist_id)
     if playlist is None:
         raise ValueError("Playlist not found")
@@ -379,7 +379,10 @@ def download_single_video(
         raise ValueError("Inactive playlists cannot download videos")
 
     video = db.scalars(
-        select(Video).where(Video.id == video_id, Video.playlist_id == playlist_id)
+        select(PlaylistVideo).where(
+            PlaylistVideo.id == video_id,
+            PlaylistVideo.playlist_id == playlist_id,
+        )
     ).first()
     if video is None:
         raise ValueError("Video not found")
