@@ -9,6 +9,7 @@ import {
   fetchAllPlaylistVideos,
   fetchPlaylistVideos,
   fetchPlaylists,
+  openPlaylistFolder,
   rescanLibrary,
   syncPlaylist,
   type CreatePlaylistInput,
@@ -146,6 +147,12 @@ export function useDeletePlaylist() {
         queryClient.invalidateQueries({ queryKey: ["playlist-videos"] }),
       ]);
     },
+  });
+}
+
+export function useOpenPlaylistFolder() {
+  return useMutation({
+    mutationFn: (playlistId: string) => openPlaylistFolder(playlistId),
   });
 }
 

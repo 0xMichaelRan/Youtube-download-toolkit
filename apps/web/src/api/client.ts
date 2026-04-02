@@ -339,6 +339,12 @@ export async function fetchAllPlaylistVideos(): Promise<PlaylistVideoListRespons
   return request<PlaylistVideoListResponse>("/playlist-videos");
 }
 
+export async function openPlaylistFolder(playlistId: string): Promise<void> {
+  return request<void>(`/playlists/${playlistId}/open-folder`, {
+    method: "POST",
+  });
+}
+
 export async function downloadNewVideos(
   playlistId: string,
   batchSize: number,

@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { RefreshCw, Plus, ListMusic } from "lucide-react";
+import { ExternalLink, FolderOpen, RefreshCw, Plus, ListMusic } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
 import { cn } from "../../utils/ui";
-import { useAllPlaylistVideos, usePlaylists, useRescanLibrary } from "./use-playlists";
+import { useAllPlaylistVideos, useOpenPlaylistFolder, usePlaylists, useRescanLibrary } from "./use-playlists";
 import { FormState, initialFormState, PlaylistFilter } from "./types";
 import { CreatePlaylistModal } from "./components/create-playlist-modal";
 
@@ -13,6 +13,7 @@ export function PlaylistListPage() {
   const navigate = useNavigate();
   const { data, isLoading } = usePlaylists();
   const videos = useAllPlaylistVideos();
+  const openPlaylistFolder = useOpenPlaylistFolder();
   const rescanLibrary = useRescanLibrary();
   const [form, setForm] = useState<FormState>(initialFormState);
   const [playlistFilter, setPlaylistFilter] = useState<PlaylistFilter>("active");
@@ -33,8 +34,27 @@ export function PlaylistListPage() {
     videoStatsByPlaylist.set(video.playlist_id, current);
   });
 
+  const sortedVisiblePlaylists = visiblePlaylists
+    .slice()
+    .sort((left, right) => {
+      const leftStats = videoStatsByPlaylist.get(left.id) ?? { total: 0, downloaded: 0, failed: 0 };
+      const rightStats = videoStatsByPlaylist.get(right.id) ?? { total: 0, downloaded: 0, failed: 0 };
+      const leftPercentage = leftStats.total > 0 ? leftStats.downloaded / leftStats.total : 0;
+      const rightPercentage = rightStats.total > 0 ? rightStats.downloaded / rightStats.total : 0;
+
+      if (rightPercentage !== leftPercentage) {
+        return rightPercentage - leftPercentage;
+      }
+
+      return left.title.localeCompare(right.title);
+    });
+
   function handleCreateSuccess(playlistId: string) {
     navigate(`/playlists/${playlistId}`);
+  }
+
+  function handleOpenYoutubePlaylist(sourceUrl: string) {
+    window.open(sourceUrl, "_blank", "noopener,noreferrer");
   }
 
   return (
@@ -94,12 +114,12 @@ export function PlaylistListPage() {
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">
-            {visiblePlaylists.length === 0 ? (
+            {sortedVisiblePlaylists.length === 0 ? (
               <div className="p-8 text-center text-muted-foreground">
                 No playlists found. Add one to get started.
               </div>
             ) : (
-              visiblePlaylists.map((playlist) => {
+              sortedVisiblePlaylists.map((playlist) => {
                 const stats = videoStatsByPlaylist.get(playlist.id) ?? {
                   total: 0,
                   downloaded: 0,
@@ -111,7 +131,7 @@ export function PlaylistListPage() {
                 return (
                   <div
                     key={playlist.id}
-                    className="flex items-center justify-between p-4 border-b last:border-0 hover:bg-muted/50 transition-colors"
+                    className="flex flex-col gap-4 p-4 border-b last:border-0 hover:bg-muted/50 transition-colors lg:flex-row lg:items-center lg:justify-between"
                   >
                     <div className="flex items-center gap-4">
                       <div
@@ -144,9 +164,28 @@ export function PlaylistListPage() {
                         </div>
                       </div>
                     </div>
-                    <Button variant="ghost" size="sm" onClick={() => navigate(`/playlists/${playlist.id}`)}>
-                      View
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleOpenYoutubePlaylist(playlist.source_url)}
+                      >
+                        <ExternalLink size={16} className="mr-2" />
+                        YouTube
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openPlaylistFolder.mutate(playlist.id)}
+                        disabled={openPlaylistFolder.isPending}
+                      >
+                        <FolderOpen size={16} className="mr-2" />
+                        Folder
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => navigate(`/playlists/${playlist.id}`)}>
+                        Details
+                      </Button>
+                    </div>
                   </div>
                 );
               })
