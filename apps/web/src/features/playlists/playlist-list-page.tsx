@@ -108,18 +108,47 @@ export function PlaylistListPage() {
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>All Collections</CardTitle>
-          <CardDescription>View and manage your synced playlists.</CardDescription>
+        <CardHeader className="pb-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle>All Collections</CardTitle>
+              <CardDescription>View and manage your synced playlists.</CardDescription>
+            </div>
+            <div className="flex items-center rounded-lg bg-muted p-1 gap-0.5 self-start sm:self-auto">
+              <button
+                onClick={() => setPlaylistFilter("active")}
+                className={cn(
+                  "px-3 py-1.5 rounded-md text-sm font-medium transition-colors",
+                  playlistFilter === "active"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                Active
+              </button>
+              <button
+                onClick={() => setPlaylistFilter("inactive")}
+                className={cn(
+                  "px-3 py-1.5 rounded-md text-sm font-medium transition-colors",
+                  playlistFilter === "inactive"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                Inactive
+              </button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
-            {sortedVisiblePlaylists.length === 0 ? (
-              <div className="p-8 text-center text-muted-foreground">
-                No playlists found. Add one to get started.
-              </div>
-            ) : (
-              sortedVisiblePlaylists.map((playlist) => {
+          {sortedVisiblePlaylists.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border p-12 text-center">
+              <ListMusic size={32} className="mx-auto mb-3 text-muted-foreground/40" />
+              <p className="text-sm text-muted-foreground">No playlists found. Add one to get started.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {sortedVisiblePlaylists.map((playlist) => {
                 const stats = videoStatsByPlaylist.get(playlist.id) ?? {
                   total: 0,
                   downloaded: 0,
@@ -127,70 +156,105 @@ export function PlaylistListPage() {
                 };
                 const downloadPercentage =
                   stats.total > 0 ? Math.round((stats.downloaded / stats.total) * 100) : 0;
+                const isComplete = downloadPercentage === 100 && stats.total > 0;
 
                 return (
                   <div
                     key={playlist.id}
-                    className="flex flex-col gap-4 p-4 border-b last:border-0 hover:bg-muted/50 transition-colors lg:flex-row lg:items-center lg:justify-between"
+                    className="group flex flex-col rounded-xl border border-border bg-secondary/30 hover:bg-secondary/50 hover:border-primary/20 transition-all duration-200"
                   >
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-start gap-3 p-4 pb-3">
                       <div
                         className={cn(
-                          "w-10 h-10 rounded-lg flex items-center justify-center",
+                          "mt-0.5 w-9 h-9 shrink-0 rounded-lg flex items-center justify-center",
                           playlist.active
-                            ? "bg-primary/10 text-primary"
+                            ? "bg-primary/15 text-primary"
                             : "bg-muted text-muted-foreground"
                         )}
                       >
-                        <ListMusic size={20} />
+                        <ListMusic size={17} />
                       </div>
-                      <div>
-                        <div className="font-semibold flex items-center gap-2">
-                          {playlist.title}
-                          {playlist.active && (
-                            <Badge variant="success" className="h-4 px-1 text-[10px]">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-sm leading-snug line-clamp-1">
+                            {playlist.title}
+                          </span>
+                          {playlist.active ? (
+                            <Badge variant="success" className="h-4 px-1.5 text-[10px] shrink-0">
                               Active
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary" className="h-4 px-1.5 text-[10px] shrink-0">
+                              Paused
                             </Badge>
                           )}
                         </div>
-                        <div className="text-sm text-muted-foreground flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground">
                           <span>{stats.total} videos</span>
-                          <span>•</span>
-                          <span>{downloadPercentage}% Downloaded</span>
-                          <span>•</span>
+                          <span className="opacity-40">·</span>
                           <span>
-                            {playlist.resolution_limit ? `${playlist.resolution_limit}p` : "Best Quality"}
+                            {playlist.resolution_limit ? `${playlist.resolution_limit}p` : "Best"}
                           </span>
                         </div>
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-                      <Button
-                        variant="outline"
-                        size="sm"
+
+                    <div className="px-4 pb-4">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-xs text-muted-foreground">Downloaded</span>
+                        <span
+                          className={cn(
+                            "text-xs font-semibold tabular-nums",
+                            isComplete ? "text-emerald-500" : "text-primary"
+                          )}
+                        >
+                          {downloadPercentage}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                        <div
+                          className={cn(
+                            "h-full rounded-full transition-all duration-500",
+                            isComplete ? "bg-emerald-500" : "bg-primary"
+                          )}
+                          style={{ width: `${downloadPercentage}%` }}
+                        />
+                      </div>
+                      {stats.failed > 0 && (
+                        <p className="mt-1.5 text-[11px] text-destructive/80">
+                          {stats.failed} failed
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="mt-auto grid grid-cols-3 border-t border-border/60 divide-x divide-border/60">
+                      <button
                         onClick={() => handleOpenYoutubePlaylist(playlist.source_url)}
+                        className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors rounded-bl-xl"
                       >
-                        <ExternalLink size={16} className="mr-2" />
+                        <ExternalLink size={13} />
                         YouTube
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
+                      </button>
+                      <button
                         onClick={() => openPlaylistFolder.mutate(playlist.id)}
                         disabled={openPlaylistFolder.isPending}
+                        className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors disabled:opacity-40 disabled:pointer-events-none"
                       >
-                        <FolderOpen size={16} className="mr-2" />
+                        <FolderOpen size={13} />
                         Folder
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => navigate(`/playlists/${playlist.id}`)}>
+                      </button>
+                      <button
+                        onClick={() => navigate(`/playlists/${playlist.id}`)}
+                        className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-primary hover:text-primary hover:bg-primary/10 transition-colors rounded-br-xl"
+                      >
                         Details
-                      </Button>
+                      </button>
                     </div>
                   </div>
                 );
-              })
-            )}
-          </div>
+              })}
+            </div>
+          )}
         </CardContent>
       </Card>
 
