@@ -20,9 +20,15 @@ def upgrade() -> None:
     op.execute(
         "ALTER TABLE playlist_videos RENAME CONSTRAINT uq_videos_playlist_video_id TO uq_playlist_videos_playlist_video_id"
     )
-    op.execute("ALTER INDEX ix_videos_downloaded RENAME TO ix_playlist_videos_downloaded")
-    op.execute("ALTER INDEX ix_videos_last_seen_at RENAME TO ix_playlist_videos_last_seen_at")
-    op.execute("ALTER INDEX ix_videos_upload_date RENAME TO ix_playlist_videos_upload_date")
+    op.execute(
+        "ALTER INDEX ix_videos_downloaded RENAME TO ix_playlist_videos_downloaded"
+    )
+    op.execute(
+        "ALTER INDEX ix_videos_last_seen_at RENAME TO ix_playlist_videos_last_seen_at"
+    )
+    op.execute(
+        "ALTER INDEX ix_videos_upload_date RENAME TO ix_playlist_videos_upload_date"
+    )
     op.execute(
         "ALTER INDEX ix_videos_playlist_id_playlist_index RENAME TO ix_playlist_videos_playlist_id_playlist_index"
     )
@@ -32,9 +38,15 @@ def downgrade() -> None:
     op.execute(
         "ALTER INDEX ix_playlist_videos_playlist_id_playlist_index RENAME TO ix_videos_playlist_id_playlist_index"
     )
-    op.execute("ALTER INDEX ix_playlist_videos_upload_date RENAME TO ix_videos_upload_date")
-    op.execute("ALTER INDEX ix_playlist_videos_last_seen_at RENAME TO ix_videos_last_seen_at")
-    op.execute("ALTER INDEX ix_playlist_videos_downloaded RENAME TO ix_videos_downloaded")
+    op.execute(
+        "ALTER INDEX ix_playlist_videos_upload_date RENAME TO ix_videos_upload_date"
+    )
+    op.execute(
+        "ALTER INDEX ix_playlist_videos_last_seen_at RENAME TO ix_videos_last_seen_at"
+    )
+    op.execute(
+        "ALTER INDEX ix_playlist_videos_downloaded RENAME TO ix_videos_downloaded"
+    )
     op.execute(
         "ALTER TABLE playlist_videos RENAME CONSTRAINT uq_playlist_videos_playlist_video_id TO uq_videos_playlist_video_id"
     )

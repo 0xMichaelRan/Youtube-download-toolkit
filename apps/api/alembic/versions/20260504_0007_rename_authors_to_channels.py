@@ -19,11 +19,15 @@ def upgrade() -> None:
         existing_type=sa.Uuid(),
     )
     op.execute("ALTER INDEX ix_authors_active RENAME TO ix_channels_active")
-    op.execute("ALTER INDEX ix_author_videos_downloaded RENAME TO ix_channel_videos_downloaded")
+    op.execute(
+        "ALTER INDEX ix_author_videos_downloaded RENAME TO ix_channel_videos_downloaded"
+    )
 
 
 def downgrade() -> None:
-    op.execute("ALTER INDEX ix_channel_videos_downloaded RENAME TO ix_author_videos_downloaded")
+    op.execute(
+        "ALTER INDEX ix_channel_videos_downloaded RENAME TO ix_author_videos_downloaded"
+    )
     op.execute("ALTER INDEX ix_channels_active RENAME TO ix_authors_active")
     op.alter_column(
         "channel_videos",
