@@ -84,13 +84,13 @@ export function PlaylistListPage() {
         <Card>
           <CardContent className="pt-6">
             <div className="text-2xl font-bold">{playlistCount}</div>
-            <p className="text-sm text-muted-foreground mt-1">Tracked Playlists</p>
+            <p className="text-sm text-muted-foreground mt-1">Playlists</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-primary">{activePlaylistCount}</div>
-            <p className="text-sm text-muted-foreground mt-1">Active Sync</p>
+            <div className="text-2xl font-bold"><span className="text-primary">{activePlaylistCount}/</span>{playlistCount}</div>
+            <p className="text-sm text-muted-foreground mt-1">Active</p>
           </CardContent>
         </Card>
         <Card>
