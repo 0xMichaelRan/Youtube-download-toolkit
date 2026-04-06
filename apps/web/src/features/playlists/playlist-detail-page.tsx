@@ -37,6 +37,20 @@ import { getVideoStatusLabel } from "./video-status-utils";
 import { SyncPlaylistModal } from "./components/sync-playlist-modal";
 import { DownloadModal } from "./components/download-modal";
 
+function TooltipIcon({ content }: { content: string }) {
+  return (
+    <span className="relative group">
+      <Info
+        size={13}
+        className="text-muted-foreground/40 hover:text-muted-foreground cursor-help transition-colors"
+      />
+      <span className="absolute left-0 bottom-full mb-2 w-60 rounded-lg border border-border bg-popover text-popover-foreground text-xs px-3 py-2 shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-150 z-50 leading-relaxed">
+        {content}
+      </span>
+    </span>
+  );
+}
+
 export function PlaylistDetailPage() {
   const navigate = useNavigate();
   const { playlistId } = useParams<{ playlistId: string }>();
@@ -386,13 +400,57 @@ export function PlaylistDetailPage() {
               )}
             </div>
           ) : (
-            <div className="max-w-2xl">
-              <form className="space-y-4" onSubmit={handleUpdateSelectedPlaylist}>
+            <div className="max-w-2xl space-y-4">
 
+              {/* Sync Mode — fires immediately, always interactive */}
+              <div className="rounded-xl border border-border bg-secondary/20">
+                <div className="px-5 py-4 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold">Sync</span>
+                    <TooltipIcon content="Toggles immediately without saving. Active — new videos are tracked and this playlist is included in sync runs. Paused — syncs are skipped; existing data and downloads are preserved." />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className={cn(
+                      "text-xs font-medium transition-colors",
+                      selectedPlaylist.active ? "text-emerald-500" : "text-muted-foreground"
+                    )}>
+                      {selectedPlaylist.active ? "Active" : "Paused"}
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={selectedPlaylist.active}
+                      onClick={handleToggleSelectedPlaylistActive}
+                      disabled={updatePlaylist.isPending}
+                      className={cn(
+                        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 focus:outline-none disabled:opacity-50",
+                        selectedPlaylist.active ? "bg-primary" : "bg-muted"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 my-1",
+                          selectedPlaylist.active ? "translate-x-6" : "translate-x-1"
+                        )}
+                      />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Editable fields — greyed out when playlist is paused */}
+              <form
+                className={cn(
+                  "space-y-4 transition-opacity duration-200",
+                  !selectedPlaylist.active && "opacity-40 pointer-events-none select-none"
+                )}
+                onSubmit={handleUpdateSelectedPlaylist}
+              >
                 {/* General */}
-                <div className="rounded-xl border border-border bg-secondary/20 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-border/60">
+                <div className="rounded-xl border border-border bg-secondary/20">
+                  <div className="px-5 py-3.5 border-b border-border/60 flex items-center gap-2">
                     <h3 className="text-sm font-semibold">General</h3>
+                    <TooltipIcon content="Updates the display name and re-derives the local folder under Playlists/. No files are moved — run Library Sync after saving to relink existing downloads to the new path. Returns a conflict error if another playlist uses the same folder name." />
                   </div>
                   <div className="px-5 py-4 space-y-1.5">
                     <label className="text-sm font-medium">Title</label>
@@ -404,21 +462,14 @@ export function PlaylistDetailPage() {
                       placeholder="Playlist Name"
                       required
                     />
-                    <p className="text-xs text-muted-foreground flex items-start gap-1.5 pt-0.5">
-                      <Info size={12} className="mt-0.5 shrink-0 text-primary/70" />
-                      <span>
-                        Also sets the local folder name under{" "}
-                        <code className="font-mono bg-muted px-1 rounded text-[11px]">Playlists/</code>.
-                        {" "}Run <strong>Library Sync</strong> after saving if the title changed, so downloaded files relink to the new path.
-                      </span>
-                    </p>
                   </div>
                 </div>
 
                 {/* Download Quality */}
-                <div className="rounded-xl border border-border bg-secondary/20 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-border/60">
+                <div className="rounded-xl border border-border bg-secondary/20">
+                  <div className="px-5 py-3.5 border-b border-border/60 flex items-center gap-2">
                     <h3 className="text-sm font-semibold">Download Quality</h3>
+                    <TooltipIcon content="Sets the maximum resolution for pending and future downloads. Already-downloaded files are not affected." />
                   </div>
                   <div className="px-5 py-4 space-y-1.5">
                     <label className="text-sm font-medium">Resolution Limit</label>
@@ -433,48 +484,6 @@ export function PlaylistDetailPage() {
                       <option value="720">720p</option>
                       <option value="480">480p</option>
                     </select>
-                    <p className="text-xs text-muted-foreground flex items-start gap-1.5 pt-0.5">
-                      <Info size={12} className="mt-0.5 shrink-0 text-primary/70" />
-                      Applies to pending and future downloads only. Already-downloaded files are not re-downloaded.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Sync Mode */}
-                <div className="rounded-xl border border-border bg-secondary/20 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-border/60">
-                    <h3 className="text-sm font-semibold">Sync Mode</h3>
-                  </div>
-                  <div className="px-5 py-4 flex items-center justify-between gap-4">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">
-                        {selectedPlaylist.active ? "Active" : "Paused"}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {selectedPlaylist.active
-                          ? "New videos are tracked and this playlist is included in sync runs."
-                          : "Sync is paused — new videos won't be tracked until re-activated."}
-                      </p>
-                      <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1.5">
-                        <Info size={11} className="shrink-0 text-primary/70" />
-                        Takes effect immediately, independent of Save.
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      className={cn(
-                        "shrink-0",
-                        selectedPlaylist.active
-                          ? "text-emerald-500 border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20"
-                          : "text-muted-foreground"
-                      )}
-                      onClick={handleToggleSelectedPlaylistActive}
-                      disabled={updatePlaylist.isPending}
-                    >
-                      {selectedPlaylist.active ? "Pause" : "Activate"}
-                    </Button>
                   </div>
                 </div>
 
@@ -484,33 +493,29 @@ export function PlaylistDetailPage() {
                     {updatePlaylist.isPending ? "Saving..." : "Save Changes"}
                   </Button>
                 </div>
-
-                {/* Danger Zone */}
-                <div className="rounded-xl border border-destructive/30 bg-destructive/5 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-destructive/20">
-                    <h3 className="text-sm font-semibold text-destructive">Danger Zone</h3>
-                  </div>
-                  <div className="px-5 py-4 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-sm font-medium">Remove this playlist</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Deletes the playlist and all its video records from the database. Files already downloaded to disk are <strong>not</strong> deleted.
-                      </p>
-                    </div>
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      type="button"
-                      className="shrink-0"
-                      onClick={handleDeleteSelectedPlaylist}
-                      disabled={deletePlaylist.isPending}
-                    >
-                      Remove
-                    </Button>
-                  </div>
-                </div>
-
               </form>
+
+              {/* Danger Zone — always interactive */}
+              <div className="rounded-xl border border-destructive/30 bg-destructive/5">
+                <div className="px-5 py-3.5 border-b border-destructive/20 flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-destructive">Danger Zone</h3>
+                  <TooltipIcon content="Permanently removes the playlist and all its video records from the database. Files already downloaded to disk are not deleted." />
+                </div>
+                <div className="px-5 py-4 flex items-center justify-between gap-4">
+                  <p className="text-sm font-medium">Remove this playlist</p>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    type="button"
+                    className="shrink-0"
+                    onClick={handleDeleteSelectedPlaylist}
+                    disabled={deletePlaylist.isPending}
+                  >
+                    Remove
+                  </Button>
+                </div>
+              </div>
+
             </div>
           )}
         </CardContent>
