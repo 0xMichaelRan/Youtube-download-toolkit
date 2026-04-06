@@ -59,7 +59,9 @@ class ActivityRegistry:
 
     def _publish_locked(self) -> None:
         self._version += 1
-        self._history.append((self._version, ActivitySnapshot(**self._snapshot.__dict__)))
+        self._history.append(
+            (self._version, ActivitySnapshot(**self._snapshot.__dict__))
+        )
         self._condition.notify_all()
 
     def start(

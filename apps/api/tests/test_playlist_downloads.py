@@ -76,7 +76,9 @@ def test_download_single_video_uses_playlist_video_lookup(
     video = make_playlist_video(playlist.id)
     db = FakeSession(playlist=playlist, videos=[video])
 
-    monkeypatch.setattr(downloads, "_download_videos", lambda *args, **kwargs: download_result)
+    monkeypatch.setattr(
+        downloads, "_download_videos", lambda *args, **kwargs: download_result
+    )
 
     result = downloads.download_single_video(db, playlist.id, video.id)
 
@@ -94,7 +96,9 @@ def test_download_missing_videos_uses_playlist_video_lookup(
     videos = [make_playlist_video(playlist.id), make_playlist_video(playlist.id)]
     db = FakeSession(playlist=playlist, videos=videos)
 
-    monkeypatch.setattr(downloads, "_download_videos", lambda *args, **kwargs: download_result)
+    monkeypatch.setattr(
+        downloads, "_download_videos", lambda *args, **kwargs: download_result
+    )
 
     result = downloads.download_missing_videos(db, playlist.id, batch_size=10)
 
