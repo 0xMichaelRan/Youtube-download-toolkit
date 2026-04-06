@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   AlertCircle,
   ExternalLink,
+  Info,
   Settings as SettingsIcon,
   Video as VideoIcon,
 } from "lucide-react";
@@ -386,57 +387,129 @@ export function PlaylistDetailPage() {
             </div>
           ) : (
             <div className="max-w-2xl">
-              <form className="space-y-6" onSubmit={handleUpdateSelectedPlaylist}>
-                <div className="grid grid-cols-1 gap-6">
-                  <div className="space-y-2">
+              <form className="space-y-4" onSubmit={handleUpdateSelectedPlaylist}>
+
+                {/* General */}
+                <div className="rounded-xl border border-border bg-secondary/20 overflow-hidden">
+                  <div className="px-5 py-3.5 border-b border-border/60">
+                    <h3 className="text-sm font-semibold">General</h3>
+                  </div>
+                  <div className="px-5 py-4 space-y-1.5">
                     <label className="text-sm font-medium">Title</label>
                     <input
                       type="text"
-                      className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all"
+                      className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all text-sm"
                       value={editForm.title}
                       onChange={(e) => updateTitleAndFolder(setEditForm, e.target.value)}
                       placeholder="Playlist Name"
                       required
                     />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">Resolution Limit</label>
-                      <select
-                        className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all"
-                        value={editForm.resolution_limit}
-                        onChange={(e) => updateEditField("resolution_limit", e.target.value)}
-                      >
-                        <option value="">Best</option>
-                        <option value="1440">1440p</option>
-                        <option value="1080">1080p</option>
-                        <option value="720">720p</option>
-                        <option value="480">480p</option>
-                      </select>
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">Sync Mode</label>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="w-full"
-                        onClick={handleToggleSelectedPlaylistActive}
-                      >
-                        {selectedPlaylist.active ? "Active (Syncing)" : "Inactive (Paused)"}
-                      </Button>
-                    </div>
+                    <p className="text-xs text-muted-foreground flex items-start gap-1.5 pt-0.5">
+                      <Info size={12} className="mt-0.5 shrink-0 text-primary/70" />
+                      <span>
+                        Also sets the local folder name under{" "}
+                        <code className="font-mono bg-muted px-1 rounded text-[11px]">Playlists/</code>.
+                        {" "}Run <strong>Library Sync</strong> after saving if the title changed, so downloaded files relink to the new path.
+                      </span>
+                    </p>
                   </div>
                 </div>
 
-                <div className="pt-6 flex items-center justify-between border-t border-border">
-                  <Button type="submit" disabled={updatePlaylist.isPending}>
-                    {updatePlaylist.isPending ? "Saving..." : "Save"}
-                  </Button>
-                  <Button variant="destructive" type="button" onClick={handleDeleteSelectedPlaylist}>
-                    Remove
+                {/* Download Quality */}
+                <div className="rounded-xl border border-border bg-secondary/20 overflow-hidden">
+                  <div className="px-5 py-3.5 border-b border-border/60">
+                    <h3 className="text-sm font-semibold">Download Quality</h3>
+                  </div>
+                  <div className="px-5 py-4 space-y-1.5">
+                    <label className="text-sm font-medium">Resolution Limit</label>
+                    <select
+                      className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all text-sm"
+                      value={editForm.resolution_limit}
+                      onChange={(e) => updateEditField("resolution_limit", e.target.value)}
+                    >
+                      <option value="">Best available</option>
+                      <option value="1440">1440p</option>
+                      <option value="1080">1080p</option>
+                      <option value="720">720p</option>
+                      <option value="480">480p</option>
+                    </select>
+                    <p className="text-xs text-muted-foreground flex items-start gap-1.5 pt-0.5">
+                      <Info size={12} className="mt-0.5 shrink-0 text-primary/70" />
+                      Applies to pending and future downloads only. Already-downloaded files are not re-downloaded.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Sync Mode */}
+                <div className="rounded-xl border border-border bg-secondary/20 overflow-hidden">
+                  <div className="px-5 py-3.5 border-b border-border/60">
+                    <h3 className="text-sm font-semibold">Sync Mode</h3>
+                  </div>
+                  <div className="px-5 py-4 flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">
+                        {selectedPlaylist.active ? "Active" : "Paused"}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {selectedPlaylist.active
+                          ? "New videos are tracked and this playlist is included in sync runs."
+                          : "Sync is paused — new videos won't be tracked until re-activated."}
+                      </p>
+                      <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1.5">
+                        <Info size={11} className="shrink-0 text-primary/70" />
+                        Takes effect immediately, independent of Save.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className={cn(
+                        "shrink-0",
+                        selectedPlaylist.active
+                          ? "text-emerald-500 border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20"
+                          : "text-muted-foreground"
+                      )}
+                      onClick={handleToggleSelectedPlaylistActive}
+                      disabled={updatePlaylist.isPending}
+                    >
+                      {selectedPlaylist.active ? "Pause" : "Activate"}
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Save */}
+                <div className="flex justify-end pt-1">
+                  <Button type="submit" disabled={updatePlaylist.isPending} className="min-w-28">
+                    {updatePlaylist.isPending ? "Saving..." : "Save Changes"}
                   </Button>
                 </div>
+
+                {/* Danger Zone */}
+                <div className="rounded-xl border border-destructive/30 bg-destructive/5 overflow-hidden">
+                  <div className="px-5 py-3.5 border-b border-destructive/20">
+                    <h3 className="text-sm font-semibold text-destructive">Danger Zone</h3>
+                  </div>
+                  <div className="px-5 py-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-medium">Remove this playlist</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Deletes the playlist and all its video records from the database. Files already downloaded to disk are <strong>not</strong> deleted.
+                      </p>
+                    </div>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      type="button"
+                      className="shrink-0"
+                      onClick={handleDeleteSelectedPlaylist}
+                      disabled={deletePlaylist.isPending}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                </div>
+
               </form>
             </div>
           )}
