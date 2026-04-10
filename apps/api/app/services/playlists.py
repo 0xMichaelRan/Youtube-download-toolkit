@@ -166,7 +166,8 @@ def sync_playlist(
             items_total=len(snapshot.entries),
         )
         apply_title_folder_name(db, playlist, snapshot.title)
-        playlist.title = snapshot.title
+        if playlist.use_title_as_folder:
+            playlist.title = snapshot.title
         playlist.playlist_id = snapshot.playlist_id
         playlist.last_checked_at = datetime.now(UTC)
 
