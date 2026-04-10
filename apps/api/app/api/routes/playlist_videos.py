@@ -19,7 +19,9 @@ def list_playlist_videos_route(
     if playlist_id is not None:
         videos = list_playlist_videos(db, playlist_id)
     else:
-        videos = db.scalars(select(PlaylistVideo).order_by(PlaylistVideo.created_at.desc())).all()
+        videos = db.scalars(
+            select(PlaylistVideo).order_by(PlaylistVideo.created_at.desc())
+        ).all()
 
     return PlaylistVideoListResponse(
         items=[PlaylistVideoRead.model_validate(video) for video in videos]

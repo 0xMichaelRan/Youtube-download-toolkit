@@ -5,7 +5,12 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models import Channel
-from app.schemas.channel import ChannelListResponse, ChannelRead, ChannelVideoListResponse, ChannelVideoRead
+from app.schemas.channel import (
+    ChannelListResponse,
+    ChannelRead,
+    ChannelVideoListResponse,
+    ChannelVideoRead,
+)
 from app.services.channels import list_channel_videos, list_channels
 
 router = APIRouter()
@@ -29,5 +34,8 @@ def get_channel_videos(
         )
 
     return ChannelVideoListResponse(
-        items=[ChannelVideoRead.model_validate(video) for video in list_channel_videos(db, channel_id)]
+        items=[
+            ChannelVideoRead.model_validate(video)
+            for video in list_channel_videos(db, channel_id)
+        ]
     )
