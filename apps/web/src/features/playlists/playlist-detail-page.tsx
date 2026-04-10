@@ -407,7 +407,7 @@ export function PlaylistDetailPage() {
                 <div className="px-5 py-4 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold">Sync</span>
-                    <TooltipIcon content="Toggles immediately without saving. Active — new videos are tracked and this playlist is included in sync runs. Paused — syncs are skipped; existing data and downloads are preserved." />
+                    <TooltipIcon content="Takes effect immediately, no Save needed. Active — new videos are tracked and syncs run. Paused — syncs skipped, existing data preserved." />
                   </div>
                   <div className="flex items-center gap-3">
                     <span className={cn(
@@ -450,40 +450,34 @@ export function PlaylistDetailPage() {
                 <div className="rounded-xl border border-border bg-secondary/20">
                   <div className="px-5 py-3.5 border-b border-border/60 flex items-center gap-2">
                     <h3 className="text-sm font-semibold">General</h3>
-                    <TooltipIcon content="Updates the display name and re-derives the local folder under Playlists/. No files are moved — run Library Sync after saving to relink existing downloads to the new path. Returns a conflict error if another playlist uses the same folder name." />
+                    <TooltipIcon content="Playlist Title is also the folder name. Click on Sync button to relink existing files. Resolution applies to future downloads only." />
                   </div>
-                  <div className="px-5 py-4 space-y-1.5">
-                    <label className="text-sm font-medium">Title</label>
-                    <input
-                      type="text"
-                      className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all text-sm"
-                      value={editForm.title}
-                      onChange={(e) => updateTitleAndFolder(setEditForm, e.target.value)}
-                      placeholder="Playlist Name"
-                      required
-                    />
-                  </div>
-                </div>
-
-                {/* Download Quality */}
-                <div className="rounded-xl border border-border bg-secondary/20">
-                  <div className="px-5 py-3.5 border-b border-border/60 flex items-center gap-2">
-                    <h3 className="text-sm font-semibold">Download Quality</h3>
-                    <TooltipIcon content="Sets the maximum resolution for pending and future downloads. Already-downloaded files are not affected." />
-                  </div>
-                  <div className="px-5 py-4 space-y-1.5">
-                    <label className="text-sm font-medium">Resolution Limit</label>
-                    <select
-                      className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all text-sm"
-                      value={editForm.resolution_limit}
-                      onChange={(e) => updateEditField("resolution_limit", e.target.value)}
-                    >
-                      <option value="">Best available</option>
-                      <option value="1440">1440p</option>
-                      <option value="1080">1080p</option>
-                      <option value="720">720p</option>
-                      <option value="480">480p</option>
-                    </select>
+                  <div className="px-5 py-4 space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium">Playlist Title</label>
+                      <input
+                        type="text"
+                        className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all text-sm"
+                        value={editForm.title}
+                        onChange={(e) => updateTitleAndFolder(setEditForm, e.target.value)}
+                        placeholder="Playlist Name"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium">Resolution Limit</label>
+                      <select
+                        className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all text-sm"
+                        value={editForm.resolution_limit}
+                        onChange={(e) => updateEditField("resolution_limit", e.target.value)}
+                      >
+                        <option value="">Best available</option>
+                        <option value="1440">1440p</option>
+                        <option value="1080">1080p</option>
+                        <option value="720">720p</option>
+                        <option value="480">480p</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
 
@@ -499,7 +493,7 @@ export function PlaylistDetailPage() {
               <div className="rounded-xl border border-destructive/30 bg-destructive/5">
                 <div className="px-5 py-3.5 border-b border-destructive/20 flex items-center gap-2">
                   <h3 className="text-sm font-semibold text-destructive">Danger Zone</h3>
-                  <TooltipIcon content="Permanently removes the playlist and all its video records from the database. Files already downloaded to disk are not deleted." />
+                  <TooltipIcon content="Removes the playlist and all video records from the database. Files on disk are not deleted." />
                 </div>
                 <div className="px-5 py-4 flex items-center justify-between gap-4">
                   <p className="text-sm font-medium">Remove this playlist</p>
