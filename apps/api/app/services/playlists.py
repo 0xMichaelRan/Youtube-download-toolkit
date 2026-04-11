@@ -138,7 +138,10 @@ def apply_title_folder_name(db: Session, playlist: Playlist, title: str) -> None
 
 
 def sync_playlist(
-    db: Session, playlist_id: UUID, cookies_browser: str | None = None, language: str | None = None
+    db: Session,
+    playlist_id: UUID,
+    cookies_browser: str | None = None,
+    language: str | None = None,
 ) -> SyncPlaylistResult:
     playlist = db.get(Playlist, playlist_id)
     if playlist is None:
@@ -158,7 +161,9 @@ def sync_playlist(
         )
 
         activity_registry.update(operation="sync", message="Fetching playlist metadata")
-        snapshot = fetch_flat_playlist(playlist.source_url, cookies_browser=cookies_browser, language=language)
+        snapshot = fetch_flat_playlist(
+            playlist.source_url, cookies_browser=cookies_browser, language=language
+        )
         activity_registry.update(
             operation="sync",
             playlist_title=snapshot.title,

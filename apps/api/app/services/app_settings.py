@@ -43,7 +43,9 @@ def read_settings(db: Session | None = None) -> AppSettingsRead:
 
 def read_sync_stats(db: Session | None = None) -> AppSettingsSyncRead:
     media_root = get_media_root(db)
-    return _collect_media_root_stats(media_root, last_synced_at=_read_last_synced_at(db))
+    return _collect_media_root_stats(
+        media_root, last_synced_at=_read_last_synced_at(db)
+    )
 
 
 def sync_media_root(db: Session) -> AppSettingsSyncResponse:
@@ -55,14 +57,19 @@ def sync_media_root(db: Session) -> AppSettingsSyncResponse:
 
     playlist_result = rescan_library(db)
     channel_result = _relink_channel_library(db)
-    stats = _collect_media_root_stats(media_root, last_synced_at=_read_last_synced_at(db))
+    stats = _collect_media_root_stats(
+        media_root, last_synced_at=_read_last_synced_at(db)
+    )
 
     return AppSettingsSyncResponse(
         **stats.model_dump(),
-        matched_videos=playlist_result.matched_local_videos + channel_result.matched_local_videos,
-        relinked_videos=playlist_result.relinked_videos + channel_result.relinked_videos,
+        matched_videos=playlist_result.matched_local_videos
+        + channel_result.matched_local_videos,
+        relinked_videos=playlist_result.relinked_videos
+        + channel_result.relinked_videos,
         missing_videos=playlist_result.missing_videos + channel_result.missing_videos,
-        unchanged_videos=playlist_result.unchanged_videos + channel_result.unchanged_videos,
+        unchanged_videos=playlist_result.unchanged_videos
+        + channel_result.unchanged_videos,
     )
 
 
