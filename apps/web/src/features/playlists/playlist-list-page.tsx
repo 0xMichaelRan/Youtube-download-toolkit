@@ -36,6 +36,14 @@ export function PlaylistListPage() {
     .filter((value): value is string => Boolean(value))
     .sort((left, right) => new Date(right).getTime() - new Date(left).getTime())[0] ?? null;
 
+  function getPlaylistSyncTime(playlist: {
+    last_synced_at: string | null;
+    last_checked_at: string | null;
+    created_at: string;
+  }) {
+    return new Date(playlist.last_synced_at ?? playlist.last_checked_at ?? playlist.created_at).getTime();
+  }
+
   const videoStatsByPlaylist = new Map<string, { total: number; downloaded: number; failed: number }>();
   const visiblePlaylists =
     data?.items.filter((playlist) => (playlistFilter === "active" ? playlist.active : !playlist.active)) ?? [];
@@ -51,13 +59,11 @@ export function PlaylistListPage() {
   const sortedVisiblePlaylists = visiblePlaylists
     .slice()
     .sort((left, right) => {
-      const leftStats = videoStatsByPlaylist.get(left.id) ?? { total: 0, downloaded: 0, failed: 0 };
-      const rightStats = videoStatsByPlaylist.get(right.id) ?? { total: 0, downloaded: 0, failed: 0 };
-      const leftPercentage = leftStats.total > 0 ? leftStats.downloaded / leftStats.total : 0;
-      const rightPercentage = rightStats.total > 0 ? rightStats.downloaded / rightStats.total : 0;
+      const leftTimestamp = getPlaylistSyncTime(left);
+      const rightTimestamp = getPlaylistSyncTime(right);
 
-      if (rightPercentage !== leftPercentage) {
-        return rightPercentage - leftPercentage;
+      if (rightTimestamp !== leftTimestamp) {
+        return rightTimestamp - leftTimestamp;
       }
 
       return left.title.localeCompare(right.title);
