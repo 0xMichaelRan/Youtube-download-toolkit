@@ -103,7 +103,7 @@ export function PlaylistListPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card>
+        <Card className="border-primary/20 bg-primary/5">
           <CardContent className="pt-6">
             <div className="text-2xl font-bold">
               <span className="text-primary">{activePlaylistCount}/</span>{playlistCount}
@@ -111,10 +111,10 @@ export function PlaylistListPage() {
             <p className="text-sm text-muted-foreground mt-1">Active</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-amber-500/20 bg-amber-500/5">
           <CardContent className="pt-6">
             <div className="text-2xl font-bold">
-              <span className="text-muted-foreground">{inactivePlaylistCount}/</span>{playlistCount}
+              <span className="text-amber-500">{inactivePlaylistCount}/</span>{playlistCount}
             </div>
             <p className="text-sm text-muted-foreground mt-1">Inactive</p>
           </CardContent>
@@ -273,7 +273,7 @@ export function PlaylistListPage() {
                     <div className="mt-auto grid grid-cols-3 border-t border-border/60 divide-x divide-border/60">
                       <button
                         onClick={() => handleOpenYoutubePlaylist(playlist.source_url)}
-                        className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors rounded-bl-xl"
+                        className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-red-500 hover:text-red-600 hover:bg-red-500/10 transition-colors rounded-bl-xl"
                       >
                         <ExternalLink size={13} />
                         YouTube
@@ -281,7 +281,7 @@ export function PlaylistListPage() {
                       <button
                         onClick={() => openPlaylistFolder.mutate(playlist.id)}
                         disabled={openPlaylistFolder.isPending}
-                        className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                        className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-sky-600 hover:text-sky-700 hover:bg-sky-500/10 transition-colors disabled:opacity-40 disabled:pointer-events-none"
                       >
                         <FolderOpen size={13} />
                         Folder

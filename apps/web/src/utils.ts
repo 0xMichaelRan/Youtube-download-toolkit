@@ -5,30 +5,37 @@ export function formatRelativeTime(timestamp: string): string {
   }
 
   const diffMs = value - Date.now();
-  const diffMinutes = Math.round(diffMs / 60000);
-  const formatter = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  const isFuture = diffMs > 0;
+  const diffMinutes = Math.round(Math.abs(diffMs) / 60000);
 
-  if (Math.abs(diffMinutes) < 60) {
-    return formatter.format(diffMinutes, "minute");
+  if (diffMinutes < 1) {
+    return "just now";
+  }
+
+  const format = (amount: number, unit: "min" | "hr" | "day" | "mo" | "yr") =>
+    `${isFuture ? "in " : ""}${amount}${unit}${isFuture ? "" : " ago"}`;
+
+  if (diffMinutes < 60) {
+    return format(diffMinutes, "min");
   }
 
   const diffHours = Math.round(diffMinutes / 60);
-  if (Math.abs(diffHours) < 24) {
-    return formatter.format(diffHours, "hour");
+  if (diffHours < 24) {
+    return format(diffHours, "hr");
   }
 
   const diffDays = Math.round(diffHours / 24);
-  if (Math.abs(diffDays) < 30) {
-    return formatter.format(diffDays, "day");
+  if (diffDays < 30) {
+    return format(diffDays, "day");
   }
 
   const diffMonths = Math.round(diffDays / 30);
-  if (Math.abs(diffMonths) < 12) {
-    return formatter.format(diffMonths, "month");
+  if (diffMonths < 12) {
+    return format(diffMonths, "mo");
   }
 
   const diffYears = Math.round(diffDays / 365);
-  return formatter.format(diffYears, "year");
+  return format(diffYears, "yr");
 }
 
 export function toPlaylistUrl(sourceUrl: string): string {
