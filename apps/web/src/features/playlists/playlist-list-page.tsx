@@ -207,73 +207,74 @@ export function PlaylistListPage() {
                           handleOpenPlaylistDetails(playlist.id);
                         }
                       }}
-                      className="cursor-pointer flex items-start gap-3 p-4 pb-3 transition-colors hover:bg-background/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      className="cursor-pointer flex flex-col flex-1 transition-colors hover:bg-background/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
-                      <div
-                        className={cn(
-                          "mt-0.5 w-9 h-9 shrink-0 rounded-lg flex items-center justify-center",
-                          playlist.active
-                            ? "bg-primary/15 text-primary"
-                            : "bg-muted text-muted-foreground"
-                        )}
-                      >
-                        <ListMusic size={17} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-sm leading-snug line-clamp-1">
-                            {playlist.title}
-                          </span>
-                          {playlist.active ? (
-                            <Badge variant="success" className="h-4 px-1.5 text-[10px] shrink-0">
-                              Active
-                            </Badge>
-                          ) : (
-                            <Badge variant="secondary" className="h-4 px-1.5 text-[10px] shrink-0">
-                              Paused
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground flex-wrap">
-                          <span>{stats.total} videos</span>
-                          <span className="opacity-40">·</span>
-                          <span>
-                            {playlist.resolution_limit ? `${playlist.resolution_limit}p` : "Best"}
-                          </span>
-                          <span className="opacity-40">·</span>
-                          <span>
-                            Last synced {lastSyncedAt ? formatRelativeTime(lastSyncedAt) : "never"}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="px-4 pb-4">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-xs text-muted-foreground">Downloaded</span>
-                        <span
-                          className={cn(
-                            "text-xs font-semibold tabular-nums",
-                            isComplete ? "text-emerald-500" : "text-primary"
-                          )}
-                        >
-                          {downloadPercentage}%
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                      <div className="flex items-start gap-3 p-4 pb-3">
                         <div
                           className={cn(
-                            "h-full rounded-full transition-all duration-500",
-                            isComplete ? "bg-emerald-500" : "bg-primary"
+                            "mt-0.5 w-9 h-9 shrink-0 rounded-lg flex items-center justify-center",
+                            playlist.active
+                              ? "bg-primary/15 text-primary"
+                              : "bg-muted text-muted-foreground"
                           )}
-                          style={{ width: `${downloadPercentage}%` }}
-                        />
+                        >
+                          <ListMusic size={17} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold text-sm leading-snug line-clamp-1">
+                              {playlist.title}
+                            </span>
+                            {playlist.active ? (
+                              <Badge variant="success" className="h-4 px-1.5 text-[10px] shrink-0">
+                                Active
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary" className="h-4 px-1.5 text-[10px] shrink-0">
+                                Paused
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground">
+                            <span>{stats.total} videos</span>
+                            <span className="opacity-40">·</span>
+                            <span>
+                              {playlist.resolution_limit ? `${playlist.resolution_limit}p` : "Best"}
+                            </span>
+                          </div>
+                          <div className="mt-1 text-xs text-muted-foreground">
+                            Last synced {lastSyncedAt ? formatRelativeTime(lastSyncedAt) : "never"}
+                          </div>
+                        </div>
                       </div>
-                      {stats.failed > 0 && (
-                        <p className="mt-1.5 text-[11px] text-destructive/80">
-                          {stats.failed} failed
-                        </p>
-                      )}
+
+                      <div className="px-4 pb-4 mt-auto">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="text-xs text-muted-foreground">Downloaded</span>
+                          <span
+                            className={cn(
+                              "text-xs font-semibold tabular-nums",
+                              isComplete ? "text-emerald-500" : "text-primary"
+                            )}
+                          >
+                            {downloadPercentage}%
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                          <div
+                            className={cn(
+                              "h-full rounded-full transition-all duration-500",
+                              isComplete ? "bg-emerald-500" : "bg-primary"
+                            )}
+                            style={{ width: `${downloadPercentage}%` }}
+                          />
+                        </div>
+                        {stats.failed > 0 && (
+                          <p className="mt-1.5 text-[11px] text-destructive/80">
+                            {stats.failed} failed
+                          </p>
+                        )}
+                      </div>
                     </div>
 
                     <div className="mt-auto grid grid-cols-3 border-t border-border/60 divide-x divide-border/60">
