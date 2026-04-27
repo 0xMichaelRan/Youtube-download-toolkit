@@ -29,15 +29,21 @@ def get_app_settings(db: Session = Depends(get_db)) -> AppSettingsRead:
 
 
 @router.put("", response_model=AppSettingsRead)
-def update_app_settings(payload: AppSettingsUpdate, db: Session = Depends(get_db)) -> AppSettingsRead:
+def update_app_settings(
+    payload: AppSettingsUpdate, db: Session = Depends(get_db)
+) -> AppSettingsRead:
     try:
         return update_media_root(db, payload.media_root)
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
 
 
 @router.post("/pick-folder", response_model=AppSettingsPickFolderResponse)
-def pick_app_settings_folder(db: Session = Depends(get_db)) -> AppSettingsPickFolderResponse:
+def pick_app_settings_folder(
+    db: Session = Depends(get_db),
+) -> AppSettingsPickFolderResponse:
     current_media_root = read_settings(db).media_root
     try:
         selected_path = pick_directory(
@@ -45,7 +51,9 @@ def pick_app_settings_folder(db: Session = Depends(get_db)) -> AppSettingsPickFo
             prompt_text="Select media root folder",
         )
     except FolderPickerError as exc:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)
+        ) from exc
 
     return AppSettingsPickFolderResponse(selected_path=selected_path)
 
@@ -61,7 +69,9 @@ def open_app_settings_folder(
     try:
         open_directory(str(Path(media_root).joinpath(target_folder)))
     except FolderPickerError as exc:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)
+        ) from exc
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

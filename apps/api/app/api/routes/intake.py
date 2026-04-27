@@ -128,7 +128,9 @@ def stage_youtube_url(payload: YouTubeIntakeRequest) -> YouTubeStageResponse:
             ) from exc
 
     try:
-        playlist_snapshot = fetch_flat_playlist(url, cookies_browser=payload.cookies_browser)
+        playlist_snapshot = fetch_flat_playlist(
+            url, cookies_browser=payload.cookies_browser
+        )
         return YouTubeStageResponse(
             kind="playlist",
             url=url,
@@ -159,12 +161,16 @@ def intake_youtube_url(
         if _is_playlist_mode(payload):
             playlist = db.scalar(select(Playlist).where(Playlist.source_url == url))
             if playlist is None:
-                snapshot = fetch_flat_playlist(url, cookies_browser=payload.cookies_browser)
-                folder_name, folder_path, use_title_as_folder = prepare_new_playlist_folder(
-                    db,
-                    title=snapshot.title,
-                    folder_name=None,
-                    folder_path=None,
+                snapshot = fetch_flat_playlist(
+                    url, cookies_browser=payload.cookies_browser
+                )
+                folder_name, folder_path, use_title_as_folder = (
+                    prepare_new_playlist_folder(
+                        db,
+                        title=snapshot.title,
+                        folder_name=None,
+                        folder_path=None,
+                    )
                 )
                 playlist = Playlist(
                     source_url=url,
@@ -179,7 +185,9 @@ def intake_youtube_url(
                 db.add(playlist)
                 db.commit()
                 db.refresh(playlist)
-            result = sync_playlist(db, playlist.id, cookies_browser=payload.cookies_browser)
+            result = sync_playlist(
+                db, playlist.id, cookies_browser=payload.cookies_browser
+            )
             return YouTubeIntakeResponse(
                 kind="playlist",
                 playlist=PlaylistRead.model_validate(result.playlist),
