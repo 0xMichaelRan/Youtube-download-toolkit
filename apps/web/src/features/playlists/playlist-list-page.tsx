@@ -44,15 +44,14 @@ export function PlaylistListPage() {
     return new Date(playlist.last_synced_at ?? playlist.last_checked_at ?? playlist.created_at).getTime();
   }
 
-  const videoStatsByPlaylist = new Map<string, { total: number; downloaded: number; failed: number }>();
+  const videoStatsByPlaylist = new Map<string, { total: number; downloaded: number }>();
   const visiblePlaylists =
     data?.items.filter((playlist) => (playlistFilter === "active" ? playlist.active : !playlist.active)) ?? [];
 
   videos.data?.items.forEach((video) => {
-    const current = videoStatsByPlaylist.get(video.playlist_id) ?? { total: 0, downloaded: 0, failed: 0 };
+    const current = videoStatsByPlaylist.get(video.playlist_id) ?? { total: 0, downloaded: 0 };
     current.total += 1;
     if (video.downloaded) current.downloaded += 1;
-    if (!video.downloaded && video.download_error) current.failed += 1;
     videoStatsByPlaylist.set(video.playlist_id, current);
   });
 
@@ -184,7 +183,6 @@ export function PlaylistListPage() {
                 const stats = videoStatsByPlaylist.get(playlist.id) ?? {
                   total: 0,
                   downloaded: 0,
-                  failed: 0,
                 };
                 const downloadPercentage =
                   stats.total > 0 ? Math.round((stats.downloaded / stats.total) * 100) : 0;
@@ -265,11 +263,6 @@ export function PlaylistListPage() {
                             style={{ width: `${downloadPercentage}%` }}
                           />
                         </div>
-                        {stats.failed > 0 && (
-                          <p className="mt-1.5 text-[11px] text-destructive/80">
-                            {stats.failed} failed
-                          </p>
-                        )}
                       </div>
                     </div>
 
