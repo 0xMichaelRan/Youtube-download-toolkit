@@ -225,11 +225,7 @@ export function PlaylistListPage() {
                             <span className="font-semibold text-sm leading-snug line-clamp-1">
                               {playlist.title}
                             </span>
-                            {playlist.active ? (
-                              <Badge variant="success" className="h-4 px-1.5 text-[10px] shrink-0">
-                                Active
-                              </Badge>
-                            ) : (
+                            {!playlist.active && (
                               <Badge variant="secondary" className="h-4 px-1.5 text-[10px] shrink-0">
                                 Paused
                               </Badge>
