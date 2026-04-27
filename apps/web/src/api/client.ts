@@ -184,6 +184,8 @@ export type YouTubeIntakeResponse = {
 
 export type LibraryRescanResponse = {
   playlists_scanned: number;
+  channels_scanned: number;
+  folders_created: number;
   files_scanned: number;
   relinked_videos: number;
   missing_videos: number;

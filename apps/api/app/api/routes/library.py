@@ -13,6 +13,8 @@ def rescan_library_route(db: Session = Depends(get_db)) -> LibraryRescanResponse
     result = rescan_library(db)
     return LibraryRescanResponse(
         playlists_scanned=result.playlists_scanned,
+        channels_scanned=result.channels_scanned,
+        folders_created=result.folders_created,
         files_scanned=result.files_scanned,
         relinked_videos=result.relinked_videos,
         missing_videos=result.missing_videos,

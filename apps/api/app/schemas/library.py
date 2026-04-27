@@ -3,6 +3,8 @@ from pydantic import BaseModel
 
 class LibraryRescanResponse(BaseModel):
     playlists_scanned: int
+    channels_scanned: int
+    folders_created: int
     files_scanned: int
     relinked_videos: int
     missing_videos: int

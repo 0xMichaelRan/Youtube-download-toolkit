@@ -27,6 +27,8 @@ VIDEO_FILE_EXTENSIONS = {
 @dataclass
 class LibraryRescanResult:
     playlists_scanned: int
+    channels_scanned: int
+    folders_created: int
     files_scanned: int
     relinked_videos: int
     missing_videos: int
@@ -40,32 +42,52 @@ class LibraryRescanResult:
 
 def rescan_library(db: Session) -> LibraryRescanResult:
     playlists = db.scalars(select(Playlist).order_by(Playlist.created_at.asc())).all()
+    channels = db.scalars(select(Channel).order_by(Channel.created_at.asc())).all()
+    folders_created = 0
     files_scanned = 0
     relinked_videos = 0
     missing_videos = 0
     unchanged_videos = 0
 
+    total_items = len(playlists) + len(channels)
     activity_registry.start(
         operation="rescan",
-        message="Scanning playlist folders",
-        items_total=len(playlists),
+        message="Scanning library folders",
+        items_total=total_items,
     )
     try:
-        for index, playlist in enumerate(playlists, start=1):
+        item_index = 0
+        for playlist in playlists:
+            item_index += 1
             activity_registry.update(
                 operation="rescan",
                 playlist_id=playlist.id,
                 playlist_title=playlist.title,
                 message=f"Scanning {playlist.title}",
-                items_completed=index - 1,
+                items_completed=item_index - 1,
             )
+            folders_created += _ensure_folder_exists(playlist.folder_path)
             result = relink_playlist_videos(db, playlist)
             files_scanned += result.files_scanned
             relinked_videos += result.relinked_videos
             missing_videos += result.missing_videos
             unchanged_videos += result.unchanged_videos
+            activity_registry.update(operation="rescan", items_completed=item_index)
 
-            activity_registry.update(operation="rescan", items_completed=index)
+        for channel in channels:
+            item_index += 1
+            activity_registry.update(
+                operation="rescan",
+                message=f"Scanning {channel.title}",
+                items_completed=item_index - 1,
+            )
+            folders_created += _ensure_folder_exists(channel.folder_path)
+            result = relink_channel_videos(db, channel)
+            files_scanned += result.files_scanned
+            relinked_videos += result.relinked_videos
+            missing_videos += result.missing_videos
+            unchanged_videos += result.unchanged_videos
+            activity_registry.update(operation="rescan", items_completed=item_index)
 
         db.commit()
     except Exception as exc:
@@ -74,11 +96,13 @@ def rescan_library(db: Session) -> LibraryRescanResult:
 
     activity_registry.complete(
         operation="rescan",
-        message=f"Rescanned {len(playlists)} playlists and {files_scanned} files",
-        items_completed=len(playlists),
+        message=f"Rescanned {len(playlists)} playlists, {len(channels)} channels, {files_scanned} files",
+        items_completed=total_items,
     )
     return LibraryRescanResult(
         playlists_scanned=len(playlists),
+        channels_scanned=len(channels),
+        folders_created=folders_created,
         files_scanned=files_scanned,
         relinked_videos=relinked_videos,
         missing_videos=missing_videos,
@@ -141,6 +165,8 @@ def _relink_videos_in_folder(
 
     return LibraryRescanResult(
         playlists_scanned=1,
+        channels_scanned=0,
+        folders_created=0,
         files_scanned=len(folder_files),
         relinked_videos=relinked_videos,
         missing_videos=missing_videos,
@@ -242,6 +268,15 @@ def _strip_leading_date_prefix(value: str) -> str | None:
 
 def _paths_equal(left: str, right: str) -> bool:
     return Path(left).expanduser().resolve() == Path(right).expanduser().resolve()
+
+
+def _ensure_folder_exists(folder_path: str) -> int:
+    """Create folder if it doesn't exist. Returns 1 if created, 0 if already exists."""
+    path = Path(folder_path).expanduser().resolve()
+    if path.exists():
+        return 0
+    path.mkdir(parents=True, exist_ok=True)
+    return 1
 
 
 __all__ = [
