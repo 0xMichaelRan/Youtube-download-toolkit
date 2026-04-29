@@ -38,8 +38,12 @@ def _resolve_unique_channel_folder_name(
         folder_name_query = select(Channel).where(Channel.folder_name == candidate)
         folder_path_query = select(Channel).where(Channel.folder_path == candidate_path)
         if exclude_channel_id:
-            folder_name_query = folder_name_query.where(Channel.id != exclude_channel_id)
-            folder_path_query = folder_path_query.where(Channel.id != exclude_channel_id)
+            folder_name_query = folder_name_query.where(
+                Channel.id != exclude_channel_id
+            )
+            folder_path_query = folder_path_query.where(
+                Channel.id != exclude_channel_id
+            )
 
         existing_channel = db.scalar(folder_name_query)
         path_conflict = db.scalar(folder_path_query)
@@ -69,7 +73,9 @@ def upsert_channel_for_video(db: Session, snapshot: VideoSnapshot) -> Channel:
     source_url = snapshot.channel_url or snapshot.webpage_url
     channel = db.scalar(select(Channel).where(Channel.source_url == source_url))
     if channel is None and snapshot.channel_id:
-        channel = db.scalar(select(Channel).where(Channel.channel_id == snapshot.channel_id))
+        channel = db.scalar(
+            select(Channel).where(Channel.channel_id == snapshot.channel_id)
+        )
 
     title = snapshot.channel or "YouTube Channel"
     if channel is None:
@@ -109,7 +115,9 @@ def upsert_channel_video(
         db.add(video)
 
     video.title = snapshot.title
-    video.upload_date = snapshot.upload_date.date() if snapshot.upload_date else video.upload_date
+    video.upload_date = (
+        snapshot.upload_date.date() if snapshot.upload_date else video.upload_date
+    )
     video.duration_seconds = snapshot.duration_seconds
     video.webpage_url = snapshot.webpage_url
     video.thumbnail_url = snapshot.thumbnail_url

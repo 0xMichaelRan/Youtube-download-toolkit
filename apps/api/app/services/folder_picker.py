@@ -149,7 +149,9 @@ def _pick_directory_linux(initial_path: str | None, prompt_text: str) -> str | N
                 prompt_text,
             ]
         )
-        commands.append(["kdialog", "--getexistingdirectory", ".", "--title", prompt_text])
+        commands.append(
+            ["kdialog", "--getexistingdirectory", ".", "--title", prompt_text]
+        )
 
     for command in commands:
         try:
