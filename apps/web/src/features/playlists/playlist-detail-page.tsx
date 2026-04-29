@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   AlertCircle,
   ExternalLink,
+  FolderOpen,
   Info,
   Settings as SettingsIcon,
   Video as VideoIcon,
@@ -16,7 +17,7 @@ import {
   useCookieBrowsers,
   useDeletePlaylist,
   useDownloadVideo,
-  useDownloadNewVideos,
+  useOpenPlaylistFolder,
   usePlaylistVideos,
   usePlaylists,
   useSyncPlaylist,
@@ -35,7 +36,6 @@ import {
 } from "./types";
 import { getVideoStatusLabel } from "./video-status-utils";
 import { SyncPlaylistModal } from "./components/sync-playlist-modal";
-import { DownloadModal } from "./components/download-modal";
 
 function TooltipIcon({ content }: { content: string }) {
   return (
@@ -57,19 +57,16 @@ export function PlaylistDetailPage() {
   const { data } = usePlaylists();
   const cookieBrowsers = useCookieBrowsers();
   const syncPlaylist = useSyncPlaylist();
-  const downloadNewVideos = useDownloadNewVideos();
   const downloadVideo = useDownloadVideo();
+  const openPlaylistFolder = useOpenPlaylistFolder();
   const updatePlaylist = useUpdatePlaylist();
   const deletePlaylist = useDeletePlaylist();
 
   const [editForm, setEditForm] = useState<FormState>(initialFormState);
   const [detailContentTab, setDetailContentTab] = useState<DetailContentTab>("videos");
   const [videoDownloadFilter, setVideoDownloadFilter] = useState<VideoDownloadFilter>("all");
-  const [downloadBatchSize, setDownloadBatchSize] = useState("5");
-  const [downloadBrowser, setDownloadBrowser] = useState("round-robin");
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [syncLanguage, setSyncLanguage] = useState<SyncLanguage>("en");
-  const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
 
   const selectedPlaylistId = playlistId ?? null;
   const selectedVideos = usePlaylistVideos(selectedPlaylistId);
@@ -97,9 +94,6 @@ export function PlaylistDetailPage() {
         return new Date(right.created_at).getTime() - new Date(left.created_at).getTime();
       }) ?? [];
 
-  const pendingDownloadVideos = sortedSelectedVideos.filter(
-    (video) => !video.downloaded && !isUndownloadableError(video.download_error)
-  );
   const undownloadableVideos = sortedSelectedVideos.filter(
     (video) => !video.downloaded && isUndownloadableError(video.download_error)
   );
@@ -113,8 +107,6 @@ export function PlaylistDetailPage() {
     return true;
   });
 
-  const nextBatchVideos = pendingDownloadVideos.slice(0, Number(downloadBatchSize));
-
   useEffect(() => {
     if (!selectedPlaylist) {
       setEditForm(initialFormState);
@@ -125,8 +117,10 @@ export function PlaylistDetailPage() {
       title: selectedPlaylist.title,
       folder_name: selectedPlaylist.folder_name,
       folder_path: selectedPlaylist.folder_path,
+      sync_language: selectedPlaylist.sync_language as SyncLanguage,
       resolution_limit: selectedPlaylist.resolution_limit?.toString() ?? "",
     });
+    setSyncLanguage(selectedPlaylist.sync_language as SyncLanguage);
   }, [selectedPlaylist]);
 
   function updateEditField<K extends keyof FormState>(field: K, value: FormState[K]) {
@@ -137,6 +131,12 @@ export function PlaylistDetailPage() {
     updater((current) => ({ ...current, title, folder_name: title }));
   }
 
+  const hasEditChanges =
+    editForm.title.trim() !== selectedPlaylist?.title.trim() ||
+    editForm.folder_path.trim() !== (selectedPlaylist?.folder_path ?? "").trim() ||
+    editForm.sync_language !== selectedPlaylist?.sync_language ||
+    editForm.resolution_limit !== (selectedPlaylist?.resolution_limit?.toString() ?? "");
+
   async function handleUpdateSelectedPlaylist(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedPlaylistId) return;
@@ -146,6 +146,7 @@ export function PlaylistDetailPage() {
         title: editForm.title.trim(),
         folder_name: editForm.title.trim(),
         folder_path: editForm.folder_path.trim() || undefined,
+        sync_language: editForm.sync_language,
         resolution_limit: editForm.resolution_limit ? Number(editForm.resolution_limit) : null,
         active: selectedPlaylist?.active ?? true,
       },
@@ -164,11 +165,6 @@ export function PlaylistDetailPage() {
       playlistId: selectedPlaylistId,
       input: { active: !selectedPlaylist.active },
     });
-  }
-
-  function handleOpenDownloadModal() {
-    setDownloadBatchSize("5");
-    setIsDownloadModalOpen(true);
   }
 
   async function handleAdHocDownload(videoId: string) {
@@ -219,12 +215,6 @@ export function PlaylistDetailPage() {
               <RefreshCw size={16} className={cn("mr-2", syncPlaylist.isPending && "animate-spin")} />
               {syncPlaylist.isPending ? "Syncing..." : "Sync"}
             </Button>
-            {selectedPlaylist.active && (
-              <Button variant="outline" disabled={pendingDownloadCount === 0} onClick={handleOpenDownloadModal}>
-                <Play size={16} className="mr-2 fill-current" />
-                Download pending ({pendingDownloadCount})
-              </Button>
-            )}
           </div>
         </div>
       </div>
@@ -330,8 +320,13 @@ export function PlaylistDetailPage() {
                   <div>
                     <div className="font-semibold">Ready to download</div>
                   </div>
-                  <Button onClick={handleOpenDownloadModal} disabled={pendingDownloadVideos.length === 0}>
-                    Download {pendingDownloadVideos.length} Videos Now
+                  <Button
+                    variant="outline"
+                    onClick={() => openPlaylistFolder.mutate(selectedPlaylist.id)}
+                    disabled={openPlaylistFolder.isPending}
+                  >
+                    <FolderOpen size={16} className="mr-2" />
+                    Open Folder
                   </Button>
                 </div>
               )}
@@ -465,6 +460,17 @@ export function PlaylistDetailPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
+                      <label className="text-sm font-medium">Sync language</label>
+                      <select
+                        className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all text-sm"
+                        value={editForm.sync_language}
+                        onChange={(e) => updateEditField("sync_language", e.target.value as SyncLanguage)}
+                      >
+                        <option value="en">English (US)</option>
+                        <option value="zh-CN">Chinese (Simplified)</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1.5">
                       <label className="text-sm font-medium">Resolution Limit</label>
                       <select
                         className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-1 focus:ring-ring outline-none transition-all text-sm"
@@ -483,8 +489,12 @@ export function PlaylistDetailPage() {
 
                 {/* Save */}
                 <div className="flex justify-end pt-1">
-                  <Button type="submit" disabled={updatePlaylist.isPending} className="min-w-28">
-                    {updatePlaylist.isPending ? "Saving..." : "Save Changes"}
+                  <Button
+                    type="submit"
+                    disabled={updatePlaylist.isPending || !selectedPlaylist.active || !hasEditChanges}
+                    className="min-w-28"
+                  >
+                    {updatePlaylist.isPending ? "Saving..." : "Save"}
                   </Button>
                 </div>
               </form>
@@ -524,17 +534,6 @@ export function PlaylistDetailPage() {
         setSyncLanguage={setSyncLanguage}
       />
 
-      <DownloadModal
-        isOpen={isDownloadModalOpen}
-        onClose={() => setIsDownloadModalOpen(false)}
-        playlistId={selectedPlaylistId}
-        playlistTitle={selectedPlaylist.title}
-        nextBatchVideos={nextBatchVideos}
-        downloadBatchSize={downloadBatchSize}
-        setDownloadBatchSize={setDownloadBatchSize}
-        downloadBrowser={downloadBrowser}
-        setDownloadBrowser={setDownloadBrowser}
-      />
     </div>
   );
 }

@@ -20,6 +20,9 @@ class Playlist(Base):
     use_title_as_folder: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
+    sync_language: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="en", server_default="en"
+    )
     resolution_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
     active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"

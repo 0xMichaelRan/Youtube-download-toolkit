@@ -147,6 +147,8 @@ def sync_playlist(
     if playlist is None:
         raise ValueError("Playlist not found")
 
+    effective_language = language or playlist.sync_language
+
     activity_registry.start(
         operation="sync",
         playlist_id=playlist.id,
@@ -162,7 +164,9 @@ def sync_playlist(
 
         activity_registry.update(operation="sync", message="Fetching playlist metadata")
         snapshot = fetch_flat_playlist(
-            playlist.source_url, cookies_browser=cookies_browser, language=language
+            playlist.source_url,
+            cookies_browser=cookies_browser,
+            language=effective_language,
         )
         activity_registry.update(
             operation="sync",

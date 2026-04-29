@@ -40,7 +40,10 @@ class DownloadNewRequest(BaseModel):
 
 
 class SyncRequest(BaseModel):
-    language: str | None = Field(default=None, description="Language for video titles (e.g., 'en', 'zh-Hans')")
+    language: str | None = Field(
+        default=None,
+        description="Language for video titles (e.g., 'en', 'zh-CN')",
+    )
 
 
 class BrowserOptionResponse(BaseModel):
@@ -94,6 +97,7 @@ def create_playlist(
     data["folder_name"] = folder_name
     data["folder_path"] = folder_path
     data["use_title_as_folder"] = use_title_as_folder
+    data["sync_language"] = (data.get("sync_language") or "en").strip() or "en"
     if not data["title"]:
         data["title"] = "Pending sync"
 
@@ -133,6 +137,8 @@ def update_playlist(
         )
 
     update_data = payload.model_dump(exclude_unset=True)
+    if "sync_language" in update_data:
+        update_data["sync_language"] = (update_data["sync_language"] or "en").strip() or "en"
     if "folder_name" in update_data or "folder_path" in update_data:
         resolved_folder_name = slugify_folder_name(
             update_data.get("folder_name", playlist.folder_name) or playlist.folder_name
@@ -151,6 +157,9 @@ def update_playlist(
         playlist.use_title_as_folder = False
         update_data["folder_name"] = resolved_folder_name
         update_data["folder_path"] = resolved_folder_path
+
+    if not playlist.sync_language:
+        playlist.sync_language = "en"
 
     for field, value in update_data.items():
         setattr(playlist, field, value)

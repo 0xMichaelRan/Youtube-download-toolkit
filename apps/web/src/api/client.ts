@@ -12,6 +12,7 @@ export type Playlist = {
   folder_name: string;
   folder_path: string;
   use_title_as_folder: boolean;
+  sync_language: string;
   resolution_limit: number | null;
   active: boolean;
   last_downloaded_at: string | null;
@@ -53,6 +54,7 @@ export type CreatePlaylistInput = {
   title: string;
   folder_name: string;
   folder_path?: string;
+  sync_language?: string;
   resolution_limit: number | null;
   active: boolean;
   playlist_id?: string | null;

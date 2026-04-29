@@ -3,6 +3,7 @@ export type FormState = {
   title: string;
   folder_name: string;
   folder_path: string;
+  sync_language: SyncLanguage;
   resolution_limit: string;
 };
 
@@ -16,6 +17,7 @@ export const initialFormState: FormState = {
   title: "",
   folder_name: "",
   folder_path: "",
+  sync_language: "en",
   resolution_limit: "720",
 };
 

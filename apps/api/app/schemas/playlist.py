@@ -9,6 +9,7 @@ class PlaylistBase(BaseModel):
     title: str = ""
     folder_name: str = ""
     folder_path: str = ""
+    sync_language: str = "en"
     resolution_limit: int | None = Field(default=None, ge=1)
     active: bool = True
 
@@ -21,6 +22,7 @@ class PlaylistUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1)
     folder_name: str | None = Field(default=None, min_length=1)
     folder_path: str | None = Field(default=None, min_length=1)
+    sync_language: str | None = Field(default=None, min_length=1)
     resolution_limit: int | None = Field(default=None, ge=1)
     active: bool | None = None
     playlist_id: str | None = None
