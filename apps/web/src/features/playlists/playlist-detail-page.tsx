@@ -228,7 +228,9 @@ export function PlaylistDetailPage() {
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-primary">{downloadedPercent}%</div>
+            <div className="text-2xl font-bold text-primary">
+              {downloadedCount}/{totalVideosCount}
+            </div>
             <p className="text-sm text-muted-foreground mt-1">Downloaded</p>
           </CardContent>
         </Card>
@@ -242,7 +244,9 @@ export function PlaylistDetailPage() {
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-destructive">{undownloadablePercent}%</div>
+            <div className="text-2xl font-bold text-destructive">
+              {undownloadableCount}/{totalVideosCount}
+            </div>
             <p className="text-sm text-muted-foreground mt-1">Undownloadable</p>
           </CardContent>
         </Card>

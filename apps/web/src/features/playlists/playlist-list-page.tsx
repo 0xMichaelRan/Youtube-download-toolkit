@@ -251,7 +251,7 @@ export function PlaylistListPage() {
                               isComplete ? "text-emerald-500" : "text-primary"
                             )}
                           >
-                            {downloadPercentage}%
+                            {stats.downloaded}/{stats.total}
                           </span>
                         </div>
                         <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
