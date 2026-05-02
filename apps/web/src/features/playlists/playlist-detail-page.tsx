@@ -35,7 +35,6 @@ import {
   VideoDownloadFilter,
 } from "./types";
 import { getVideoStatusLabel } from "./video-status-utils";
-import { SyncPlaylistModal } from "./components/sync-playlist-modal";
 
 function TooltipIcon({ content }: { content: string }) {
   return (
@@ -65,8 +64,6 @@ export function PlaylistDetailPage() {
   const [editForm, setEditForm] = useState<FormState>(initialFormState);
   const [detailContentTab, setDetailContentTab] = useState<DetailContentTab>("videos");
   const [videoDownloadFilter, setVideoDownloadFilter] = useState<VideoDownloadFilter>("all");
-  const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
-  const [syncLanguage, setSyncLanguage] = useState<SyncLanguage>("en");
 
   const selectedPlaylistId = playlistId ?? null;
   const selectedVideos = usePlaylistVideos(selectedPlaylistId);
@@ -120,7 +117,6 @@ export function PlaylistDetailPage() {
       sync_language: selectedPlaylist.sync_language as SyncLanguage,
       resolution_limit: selectedPlaylist.resolution_limit?.toString() ?? "",
     });
-    setSyncLanguage(selectedPlaylist.sync_language as SyncLanguage);
   }, [selectedPlaylist]);
 
   function updateEditField<K extends keyof FormState>(field: K, value: FormState[K]) {
@@ -129,6 +125,14 @@ export function PlaylistDetailPage() {
 
   function updateTitleAndFolder(updater: Dispatch<SetStateAction<FormState>>, title: string) {
     updater((current) => ({ ...current, title, folder_name: title }));
+  }
+
+  async function handleSyncSelectedPlaylist() {
+    if (!selectedPlaylist) return;
+    await syncPlaylist.mutateAsync({
+      playlistId: selectedPlaylist.id,
+      language: selectedPlaylist.sync_language,
+    });
   }
 
   const hasEditChanges =
@@ -211,7 +215,15 @@ export function PlaylistDetailPage() {
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="outline" onClick={() => setIsSyncModalOpen(true)} disabled={syncPlaylist.isPending}>
+            <Button
+              variant="outline"
+              onClick={() => openPlaylistFolder.mutate(selectedPlaylist.id)}
+              disabled={openPlaylistFolder.isPending}
+            >
+              <FolderOpen size={16} className="mr-2" />
+              Open Folder
+            </Button>
+            <Button variant="outline" onClick={handleSyncSelectedPlaylist} disabled={syncPlaylist.isPending}>
               <RefreshCw size={16} className={cn("mr-2", syncPlaylist.isPending && "animate-spin")} />
               {syncPlaylist.isPending ? "Syncing..." : "Sync"}
             </Button>
@@ -324,14 +336,6 @@ export function PlaylistDetailPage() {
                   <div>
                     <div className="font-semibold">Ready to download</div>
                   </div>
-                  <Button
-                    variant="outline"
-                    onClick={() => openPlaylistFolder.mutate(selectedPlaylist.id)}
-                    disabled={openPlaylistFolder.isPending}
-                  >
-                    <FolderOpen size={16} className="mr-2" />
-                    Open Folder
-                  </Button>
                 </div>
               )}
 
@@ -528,15 +532,6 @@ export function PlaylistDetailPage() {
           )}
         </CardContent>
       </Card>
-
-      <SyncPlaylistModal
-        isOpen={isSyncModalOpen}
-        onClose={() => setIsSyncModalOpen(false)}
-        playlistId={selectedPlaylistId}
-        playlistTitle={selectedPlaylist.title}
-        syncLanguage={syncLanguage}
-        setSyncLanguage={setSyncLanguage}
-      />
 
     </div>
   );
