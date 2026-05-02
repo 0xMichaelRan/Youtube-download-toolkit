@@ -37,11 +37,12 @@ export function CreatePlaylistModal({
       title: form.title.trim(),
       folder_name: form.title.trim(),
       folder_path: form.folder_path.trim() || undefined,
+      sync_language: form.sync_language,
       resolution_limit: form.resolution_limit ? Number(form.resolution_limit) : null,
       active: true,
       playlist_id: null,
     });
-    await syncPlaylist.mutateAsync({ playlistId: created.id, language: "en" });
+    await syncPlaylist.mutateAsync({ playlistId: created.id, language: created.sync_language });
     setForm(initialFormState);
     onClose();
     onSuccess(created.id);
