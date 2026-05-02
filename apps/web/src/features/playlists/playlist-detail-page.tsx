@@ -382,7 +382,7 @@ export function PlaylistDetailPage() {
                           </div>
                         </div>
                       </div>
-                      {!video.downloaded && !isUndownloadableError(video.download_error) && (
+                      {!video.downloaded && (
                         <Button variant="outline" size="sm" onClick={() => handleAdHocDownload(video.id)}>
                           Download
                         </Button>
