@@ -138,7 +138,9 @@ def update_playlist(
 
     update_data = payload.model_dump(exclude_unset=True)
     if "sync_language" in update_data:
-        update_data["sync_language"] = (update_data["sync_language"] or "en").strip() or "en"
+        update_data["sync_language"] = (
+            update_data["sync_language"] or "en"
+        ).strip() or "en"
     if "folder_name" in update_data or "folder_path" in update_data:
         resolved_folder_name = slugify_folder_name(
             update_data.get("folder_name", playlist.folder_name) or playlist.folder_name
