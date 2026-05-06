@@ -112,12 +112,16 @@ def rescan_library(db: Session) -> LibraryRescanResult:
 
 
 def relink_playlist_videos(db: Session, playlist: Playlist) -> LibraryRescanResult:
-    videos = db.scalars(select(PlaylistVideo).where(PlaylistVideo.playlist_id == playlist.id)).all()
+    videos = db.scalars(
+        select(PlaylistVideo).where(PlaylistVideo.playlist_id == playlist.id)
+    ).all()
     return _relink_videos_in_folder(Path(playlist.folder_path), videos)
 
 
 def relink_channel_videos(db: Session, channel: Channel) -> LibraryRescanResult:
-    videos = db.scalars(select(ChannelVideo).where(ChannelVideo.channel_id == channel.id)).all()
+    videos = db.scalars(
+        select(ChannelVideo).where(ChannelVideo.channel_id == channel.id)
+    ).all()
     return _relink_videos_in_folder(Path(channel.folder_path), videos)
 
 
