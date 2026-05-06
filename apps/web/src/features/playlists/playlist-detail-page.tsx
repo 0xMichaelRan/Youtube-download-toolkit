@@ -14,9 +14,9 @@ import {
 } from "lucide-react";
 import { formatRelativeTime, isUndownloadableError } from "../../utils";
 import {
-  useCookieBrowsers,
   useDeletePlaylist,
   useDownloadVideo,
+  useDownloadNewVideos,
   useOpenPlaylistFolder,
   usePlaylistVideos,
   usePlaylists,
@@ -54,8 +54,8 @@ export function PlaylistDetailPage() {
   const navigate = useNavigate();
   const { playlistId } = useParams<{ playlistId: string }>();
   const { data } = usePlaylists();
-  const cookieBrowsers = useCookieBrowsers();
   const syncPlaylist = useSyncPlaylist();
+  const downloadNewVideos = useDownloadNewVideos();
   const downloadVideo = useDownloadVideo();
   const openPlaylistFolder = useOpenPlaylistFolder();
   const updatePlaylist = useUpdatePlaylist();
@@ -81,8 +81,6 @@ export function PlaylistDetailPage() {
     totalVideosCount > 0 ? Math.round((pendingDownloadCount / totalVideosCount) * 100) : 0;
   const undownloadablePercent =
     totalVideosCount > 0 ? Math.round((undownloadableCount / totalVideosCount) * 100) : 0;
-
-  const browserOptions = cookieBrowsers.data?.options ?? [];
 
   const sortedSelectedVideos =
     selectedVideos.data?.items
@@ -176,6 +174,15 @@ export function PlaylistDetailPage() {
     await downloadVideo.mutateAsync({
       playlistId: selectedPlaylist.id,
       videoId,
+      cookiesBrowser: "round-robin",
+    });
+  }
+
+  async function handleDownloadAllPendingVideos() {
+    if (!selectedPlaylist || pendingDownloadCount === 0) return;
+    await downloadNewVideos.mutateAsync({
+      playlistId: selectedPlaylist.id,
+      batchSize: pendingDownloadCount,
       cookiesBrowser: "round-robin",
     });
   }
@@ -336,6 +343,13 @@ export function PlaylistDetailPage() {
                   <div>
                     <div className="font-semibold">Ready to download</div>
                   </div>
+                  <Button
+                    variant="outline"
+                    onClick={handleDownloadAllPendingVideos}
+                    disabled={downloadNewVideos.isPending || pendingDownloadCount === 0}
+                  >
+                    {downloadNewVideos.isPending ? "Downloading..." : `Download all (${pendingDownloadCount})`}
+                  </Button>
                 </div>
               )}
 
