@@ -15,8 +15,10 @@ from app.services.library import (
     relink_channel_videos,
     rescan_library,
 )
+from app.services.ytdlp import normalize_cookies_browser
 
 MEDIA_ROOT_SETTING_NAME = "media_root"
+DEFAULT_COOKIES_BROWSER_SETTING_NAME = "default_cookies_browser"
 PLAYLISTS_ROOT_FOLDER = "Playlists"
 CHANNELS_ROOT_FOLDER = "Channels"
 
@@ -31,14 +33,34 @@ def get_media_root(db: Session | None = None) -> str:
     return str(Path(setting.value.strip()).expanduser())
 
 
+def get_default_cookies_browser(db: Session | None = None) -> str | None:
+    if db is None:
+        return settings.default_cookies_browser
+
+    setting = db.get(AppSetting, DEFAULT_COOKIES_BROWSER_SETTING_NAME)
+    if setting is None or not setting.value.strip():
+        return settings.default_cookies_browser
+    return normalize_cookies_browser(setting.value)
+
+
 def read_settings(db: Session | None = None) -> AppSettingsRead:
     media_root = get_media_root(db)
+    default_cookies_browser = get_default_cookies_browser(db)
     updated_at = None
     if db is not None:
-        setting = db.get(AppSetting, MEDIA_ROOT_SETTING_NAME)
-        updated_at = setting.updated_at if setting is not None else None
+        updated_at = _latest_updated_at(
+            db,
+            (
+                MEDIA_ROOT_SETTING_NAME,
+                DEFAULT_COOKIES_BROWSER_SETTING_NAME,
+            ),
+        )
 
-    return AppSettingsRead(media_root=media_root, updated_at=updated_at)
+    return AppSettingsRead(
+        media_root=media_root,
+        default_cookies_browser=default_cookies_browser,
+        updated_at=updated_at,
+    )
 
 
 def read_sync_stats(db: Session | None = None) -> AppSettingsSyncRead:
@@ -73,23 +95,52 @@ def sync_media_root(db: Session) -> AppSettingsSyncResponse:
     )
 
 
-def update_media_root(db: Session, media_root: str) -> AppSettingsRead:
-    cleaned_media_root = media_root.strip()
-    if not cleaned_media_root:
-        raise ValueError("Media root cannot be empty")
+def update_settings(
+    db: Session,
+    media_root: str | None = None,
+    default_cookies_browser: str | None = None,
+) -> AppSettingsRead:
+    if media_root is not None:
+        cleaned_media_root = media_root.strip()
+        if not cleaned_media_root:
+            raise ValueError("Media root cannot be empty")
 
-    normalized_media_root = str(Path(cleaned_media_root).expanduser())
+        normalized_media_root = str(Path(cleaned_media_root).expanduser())
+        _upsert_setting(db, MEDIA_ROOT_SETTING_NAME, normalized_media_root)
 
-    setting = db.get(AppSetting, MEDIA_ROOT_SETTING_NAME)
-    if setting is None:
-        setting = AppSetting(name=MEDIA_ROOT_SETTING_NAME, value=normalized_media_root)
-        db.add(setting)
-    else:
-        setting.value = normalized_media_root
+    if default_cookies_browser is not None:
+        normalized_browser = normalize_cookies_browser(default_cookies_browser)
+        _upsert_setting(
+            db,
+            DEFAULT_COOKIES_BROWSER_SETTING_NAME,
+            normalized_browser or settings.default_cookies_browser or "",
+        )
 
     db.commit()
 
-    return AppSettingsRead(media_root=normalized_media_root)
+    return read_settings(db)
+
+
+def update_media_root(db: Session, media_root: str) -> AppSettingsRead:
+    return update_settings(db, media_root=media_root)
+
+
+def _upsert_setting(db: Session, name: str, value: str) -> None:
+    setting = db.get(AppSetting, name)
+    if setting is None:
+        setting = AppSetting(name=name, value=value)
+        db.add(setting)
+    else:
+        setting.value = value
+
+
+def _latest_updated_at(db: Session, names: tuple[str, ...]) -> datetime | None:
+    timestamps = [
+        setting.updated_at
+        for name in names
+        if (setting := db.get(AppSetting, name)) is not None
+    ]
+    return max(timestamps) if timestamps else None
 
 
 def _align_folder_paths(db: Session, media_root: str) -> None:

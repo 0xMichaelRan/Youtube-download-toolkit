@@ -5,11 +5,13 @@ from pydantic import BaseModel, Field
 
 class AppSettingsRead(BaseModel):
     media_root: str
+    default_cookies_browser: str | None = None
     updated_at: datetime | None = None
 
 
 class AppSettingsUpdate(BaseModel):
     media_root: str = Field(min_length=1)
+    default_cookies_browser: str | None = None
 
 
 class AppSettingsPickFolderResponse(BaseModel):

@@ -10,6 +10,7 @@ from app.db.session import SessionLocal, get_db
 from app.models import Channel, ChannelVideo, Playlist
 from app.schemas.channel import ChannelRead, ChannelVideoRead
 from app.schemas.playlist import PlaylistRead
+from app.services.app_settings import get_default_cookies_browser
 from app.services.channels import (
     download_channel_video,
     upsert_channel_for_video,
@@ -87,7 +88,10 @@ def _download_channel_video_job(
 
 
 @router.post("/youtube-url/stage", response_model=YouTubeStageResponse)
-def stage_youtube_url(payload: YouTubeIntakeRequest) -> YouTubeStageResponse:
+def stage_youtube_url(
+    payload: YouTubeIntakeRequest,
+    db: Session = Depends(get_db),
+) -> YouTubeStageResponse:
     url = payload.url.strip()
     if not url:
         raise HTTPException(
@@ -95,14 +99,16 @@ def stage_youtube_url(payload: YouTubeIntakeRequest) -> YouTubeStageResponse:
             detail="YouTube URL is required",
         )
 
+    cookies_browser = payload.cookies_browser or get_default_cookies_browser(db)
+
     try:
-        snapshot = fetch_video_metadata(url, cookies_browser=payload.cookies_browser)
+        snapshot = fetch_video_metadata(url, cookies_browser=cookies_browser)
         playlist_title = snapshot.playlist_title
         playlist_id = snapshot.playlist_id
         if _is_playlist_url(url) and not playlist_title:
             try:
                 playlist_snapshot = fetch_flat_playlist(
-                    url, cookies_browser=payload.cookies_browser
+                    url, cookies_browser=cookies_browser
                 )
                 playlist_title = playlist_snapshot.title
                 playlist_id = playlist_id or playlist_snapshot.playlist_id
@@ -129,7 +135,7 @@ def stage_youtube_url(payload: YouTubeIntakeRequest) -> YouTubeStageResponse:
 
     try:
         playlist_snapshot = fetch_flat_playlist(
-            url, cookies_browser=payload.cookies_browser
+            url, cookies_browser=cookies_browser
         )
         return YouTubeStageResponse(
             kind="playlist",
@@ -157,12 +163,14 @@ def intake_youtube_url(
             detail="YouTube URL is required",
         )
 
+    cookies_browser = payload.cookies_browser or get_default_cookies_browser(db)
+
     try:
         if _is_playlist_mode(payload):
             playlist = db.scalar(select(Playlist).where(Playlist.source_url == url))
             if playlist is None:
                 snapshot = fetch_flat_playlist(
-                    url, cookies_browser=payload.cookies_browser
+                    url, cookies_browser=cookies_browser
                 )
                 folder_name, folder_path, use_title_as_folder = (
                     prepare_new_playlist_folder(
@@ -186,14 +194,14 @@ def intake_youtube_url(
                 db.commit()
                 db.refresh(playlist)
             result = sync_playlist(
-                db, playlist.id, cookies_browser=payload.cookies_browser
+                db, playlist.id, cookies_browser=cookies_browser
             )
             return YouTubeIntakeResponse(
                 kind="playlist",
                 playlist=PlaylistRead.model_validate(result.playlist),
             )
 
-        snapshot = fetch_video_metadata(url, cookies_browser=payload.cookies_browser)
+        snapshot = fetch_video_metadata(url, cookies_browser=cookies_browser)
         channel = upsert_channel_for_video(db, snapshot)
         video = upsert_channel_video(db, channel, snapshot)
         db.commit()
@@ -204,7 +212,7 @@ def intake_youtube_url(
             channel.id,
             video.id,
             resolution_limit=payload.resolution_limit,
-            cookies_browser=payload.cookies_browser,
+            cookies_browser=cookies_browser,
             output_format="mp4",
         )
         db.refresh(channel)

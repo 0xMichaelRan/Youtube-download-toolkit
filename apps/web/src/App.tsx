@@ -12,6 +12,7 @@ import { ChannelsPage } from "./features/channels/channels-page";
 import { YouTubeStagingPage } from "./features/intake/youtube-staging-page";
 import { QueuePage } from "./features/queue/queue-page";
 import { SettingsPage } from "./features/settings/settings-page";
+import { useSettings } from "./features/settings/use-settings";
 import { 
   Activity, 
   Server, 
@@ -24,11 +25,13 @@ import { Button } from "./components/ui/button";
 
 function HomePage() {
   const { data, isLoading } = useAppHealth();
+  const settingsQuery = useSettings();
   const cookieBrowsers = useCookieBrowsers();
   const navigate = useNavigate();
   const [youtubeUrl, setYoutubeUrl] = useState("");
-  const [cookiesBrowser, setCookiesBrowser] = useState("firefox");
-  const browserOptions = (cookieBrowsers.data?.options ?? []).filter((option) => option.value !== "round-robin");
+  const [cookiesBrowser, setCookiesBrowser] = useState<string | null>(null);
+  const browserOptions = cookieBrowsers.data?.options ?? [];
+  const selectedCookiesBrowser = cookiesBrowser ?? settingsQuery.data?.default_cookies_browser ?? "round-robin";
   const stageMutation = useMutation({
     mutationFn: stageYouTubeUrl,
     onSuccess: (stage, input) => {
@@ -42,7 +45,7 @@ function HomePage() {
     await stageMutation.mutateAsync({
       url: youtubeUrl.trim(),
       resolution_limit: null,
-      cookies_browser: cookiesBrowser,
+      cookies_browser: selectedCookiesBrowser,
     });
   }
 
@@ -66,7 +69,7 @@ function HomePage() {
           required
         />
         <select
-          value={cookiesBrowser}
+          value={selectedCookiesBrowser}
           onChange={(event) => setCookiesBrowser(event.target.value)}
           className="h-11 rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
           aria-label="Browser cookies"

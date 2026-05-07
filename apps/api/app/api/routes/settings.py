@@ -16,7 +16,7 @@ from app.services.app_settings import (
     read_settings,
     read_sync_stats,
     sync_media_root,
-    update_media_root,
+    update_settings,
 )
 from app.services.folder_picker import FolderPickerError, open_directory, pick_directory
 
@@ -33,7 +33,11 @@ def update_app_settings(
     payload: AppSettingsUpdate, db: Session = Depends(get_db)
 ) -> AppSettingsRead:
     try:
-        return update_media_root(db, payload.media_root)
+        return update_settings(
+            db,
+            media_root=payload.media_root,
+            default_cookies_browser=payload.default_cookies_browser,
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)

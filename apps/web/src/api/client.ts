@@ -129,11 +129,13 @@ export type ChannelVideoListResponse = {
 
 export type AppSettings = {
   media_root: string;
+  default_cookies_browser: string | null;
   updated_at: string | null;
 };
 
 export type UpdateAppSettingsInput = {
   media_root: string;
+  default_cookies_browser?: string | null;
 };
 
 export type AppSettingsPickFolderResponse = {

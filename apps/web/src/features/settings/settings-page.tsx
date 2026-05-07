@@ -6,14 +6,17 @@ import { Badge } from "../../components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { openSettingsFolder, pickSettingsFolder } from "../../api/client";
 import { Tooltip } from "../../components/ui/tooltip";
+import { useCookieBrowsers } from "../playlists/use-playlists";
 import { useSettings, useSettingsSync, useSyncSettings, useUpdateSettings } from "./use-settings";
 
 export function SettingsPage() {
   const settingsQuery = useSettings();
+  const cookieBrowsersQuery = useCookieBrowsers();
   const syncStatsQuery = useSettingsSync();
   const updateSettingsMutation = useUpdateSettings();
   const syncSettingsMutation = useSyncSettings();
   const [mediaRoot, setMediaRoot] = useState("");
+  const [defaultCookiesBrowser, setDefaultCookiesBrowser] = useState("");
   const [isEditingMediaRoot, setIsEditingMediaRoot] = useState(false);
 
   useEffect(() => {
@@ -21,6 +24,12 @@ export function SettingsPage() {
       setMediaRoot(settingsQuery.data.media_root);
     }
   }, [isEditingMediaRoot, settingsQuery.data]);
+
+  useEffect(() => {
+    if (settingsQuery.data) {
+      setDefaultCookiesBrowser(settingsQuery.data.default_cookies_browser ?? "round-robin");
+    }
+  }, [settingsQuery.data]);
 
   const previewFolders = useMemo(() => {
     const trimmed = mediaRoot.trim();
@@ -46,6 +55,14 @@ export function SettingsPage() {
     setLastSyncedAtLocal(result.last_synced_at ?? new Date().toISOString());
     setMediaRoot(updatedSettings.media_root);
     setIsEditingMediaRoot(false);
+  }
+
+  async function handleSaveDefaultCookiesBrowser() {
+    const updatedSettings = await updateSettingsMutation.mutateAsync({
+      media_root: currentMediaRoot,
+      default_cookies_browser: defaultCookiesBrowser,
+    });
+    setDefaultCookiesBrowser(updatedSettings.default_cookies_browser ?? "round-robin");
   }
 
   async function handleSync() {
@@ -76,6 +93,9 @@ export function SettingsPage() {
 
   const currentMediaRoot = settingsQuery.data?.media_root ?? "";
   const hasChanges = mediaRoot.trim() !== currentMediaRoot.trim();
+  const currentDefaultCookiesBrowser = settingsQuery.data?.default_cookies_browser ?? "round-robin";
+  const browserOptions = cookieBrowsersQuery.data?.options ?? [];
+  const hasDefaultBrowserChanges = defaultCookiesBrowser !== currentDefaultCookiesBrowser;
   const isSavingMediaRoot = updateSettingsMutation.isPending || syncSettingsMutation.isPending;
   const syncStatsDisplay = syncSettingsMutation.data ?? syncStats;
   const lastSyncedAt = lastSyncedAtLocal ?? syncStats?.last_synced_at ?? null;
@@ -236,6 +256,68 @@ export function SettingsPage() {
               {(updateSettingsMutation.error as Error).message}
             </div>
           ) : null}
+        </CardContent>
+      </Card>
+
+      <Card className="border-border/60 bg-card/80 backdrop-blur">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Edit3 className="h-5 w-5 text-primary" />
+            Default browser cookies
+            <Tooltip content="Used app-wide for staging YouTube URLs, fetching metadata, and downloads when no browser is explicitly selected." >
+              <CircleHelp className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+            </Tooltip>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="rounded-lg border border-border/60 bg-muted/20 p-4 space-y-3">
+            <div className="space-y-2">
+              <label htmlFor="default-cookies-browser" className="text-sm font-medium">
+                Default browser cookies
+              </label>
+              <select
+                id="default-cookies-browser"
+                value={defaultCookiesBrowser}
+                onChange={(event) => setDefaultCookiesBrowser(event.target.value)}
+                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm outline-none transition-colors focus:ring-2 focus:ring-ring"
+                disabled={settingsQuery.isLoading || updateSettingsMutation.isPending || syncSettingsMutation.isPending}
+              >
+                {browserOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              This value becomes the fallback browser source whenever a request does not specify one.
+            </p>
+          </div>
+
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              onClick={handleSaveDefaultCookiesBrowser}
+              disabled={
+                settingsQuery.isLoading ||
+                updateSettingsMutation.isPending ||
+                syncSettingsMutation.isPending ||
+                !hasDefaultBrowserChanges
+              }
+            >
+              {updateSettingsMutation.isPending ? (
+                <>
+                  <RefreshCcw className="mr-2 h-4 w-4 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Save className="mr-2 h-4 w-4" />
+                  Save browser
+                </>
+              )}
+            </Button>
+          </div>
         </CardContent>
       </Card>
 

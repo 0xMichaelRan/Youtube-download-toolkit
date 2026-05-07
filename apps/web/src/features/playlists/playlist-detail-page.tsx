@@ -174,7 +174,7 @@ export function PlaylistDetailPage() {
     await downloadVideo.mutateAsync({
       playlistId: selectedPlaylist.id,
       videoId,
-      cookiesBrowser: "round-robin",
+      cookiesBrowser: null,
     });
   }
 
@@ -183,7 +183,7 @@ export function PlaylistDetailPage() {
     await downloadNewVideos.mutateAsync({
       playlistId: selectedPlaylist.id,
       batchSize: pendingDownloadCount,
-      cookiesBrowser: "round-robin",
+      cookiesBrowser: null,
     });
   }
 

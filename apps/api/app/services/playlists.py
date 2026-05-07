@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Playlist, PlaylistVideo
-from app.services.app_settings import get_media_root
+from app.services.app_settings import get_default_cookies_browser, get_media_root
 from app.services.activity import activity_registry
 from app.services.library import relink_playlist_videos
 from app.services.ytdlp import PlaylistSnapshot, YtDlpError, fetch_flat_playlist
@@ -148,6 +148,7 @@ def sync_playlist(
         raise ValueError("Playlist not found")
 
     effective_language = language or playlist.sync_language
+    resolved_cookies_browser = cookies_browser or get_default_cookies_browser(db)
 
     activity_registry.start(
         operation="sync",
@@ -165,7 +166,7 @@ def sync_playlist(
         activity_registry.update(operation="sync", message="Fetching playlist metadata")
         snapshot = fetch_flat_playlist(
             playlist.source_url,
-            cookies_browser=cookies_browser,
+            cookies_browser=resolved_cookies_browser,
             language=effective_language,
         )
         activity_registry.update(

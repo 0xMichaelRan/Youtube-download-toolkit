@@ -8,7 +8,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Playlist, PlaylistVideo
-from app.core.config import settings
+from app.services.app_settings import get_default_cookies_browser
 from app.services.activity import activity_registry
 from app.services.ytdlp import (
     ROUND_ROBIN_COOKIES_BROWSER,
@@ -73,9 +73,7 @@ def _download_videos(
     output_dir = Path(playlist.folder_path)
     output_dir.mkdir(parents=True, exist_ok=True)
     output_template = str(output_dir / "%(upload_date)s %(title)s.%(ext)s")
-    requested_browser = cookies_browser
-    if not requested_browser:
-        requested_browser = settings.default_cookies_browser
+    requested_browser = cookies_browser or get_default_cookies_browser(db)
     resolved_browser = normalize_cookies_browser(requested_browser)
     is_round_robin = resolved_browser == ROUND_ROBIN_COOKIES_BROWSER
     round_robin_browsers: list[str] = []

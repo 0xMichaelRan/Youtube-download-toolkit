@@ -6,8 +6,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.models import Channel, ChannelVideo
+from app.services.app_settings import get_default_cookies_browser
 from app.services.playlists import build_folder_path, slugify_folder_name
 from app.services.ytdlp import VideoSnapshot, download_video
 from app.services.activity import activity_registry
@@ -136,7 +136,7 @@ def download_channel_video(
     output_dir = Path(channel.folder_path)
     output_dir.mkdir(parents=True, exist_ok=True)
     output_template = str(output_dir / "%(upload_date)s %(title)s.%(ext)s")
-    resolved_cookies_browser = cookies_browser or settings.default_cookies_browser
+    resolved_cookies_browser = cookies_browser or get_default_cookies_browser(db)
     activity_registry.start(
         operation="download",
         message=f"Downloading {video.title}",
