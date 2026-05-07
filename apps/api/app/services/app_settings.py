@@ -77,21 +77,17 @@ def sync_media_root(db: Session) -> AppSettingsSyncResponse:
     _write_last_synced_at(db)
     db.commit()
 
-    playlist_result = rescan_library(db)
-    channel_result = _relink_channel_library(db)
+    rescan_result = rescan_library(db)
     stats = _collect_media_root_stats(
         media_root, last_synced_at=_read_last_synced_at(db)
     )
 
     return AppSettingsSyncResponse(
         **stats.model_dump(),
-        matched_videos=playlist_result.matched_local_videos
-        + channel_result.matched_local_videos,
-        relinked_videos=playlist_result.relinked_videos
-        + channel_result.relinked_videos,
-        missing_videos=playlist_result.missing_videos + channel_result.missing_videos,
-        unchanged_videos=playlist_result.unchanged_videos
-        + channel_result.unchanged_videos,
+        matched_videos=rescan_result.matched_local_videos,
+        relinked_videos=rescan_result.relinked_videos,
+        missing_videos=rescan_result.missing_videos,
+        unchanged_videos=rescan_result.unchanged_videos,
     )
 
 
@@ -222,29 +218,4 @@ def _count_video_files(folder_path: Path) -> int:
         1
         for path in folder_path.rglob("*")
         if path.is_file() and path.suffix.casefold() in VIDEO_FILE_EXTENSIONS
-    )
-
-
-def _relink_channel_library(db: Session) -> LibraryRescanResult:
-    channels = db.scalars(select(Channel).order_by(Channel.created_at.asc())).all()
-    files_scanned = 0
-    relinked_videos = 0
-    missing_videos = 0
-    unchanged_videos = 0
-
-    for channel in channels:
-        result = relink_channel_videos(db, channel)
-        files_scanned += result.files_scanned
-        relinked_videos += result.relinked_videos
-        missing_videos += result.missing_videos
-        unchanged_videos += result.unchanged_videos
-
-    db.commit()
-    return LibraryRescanResult(
-        playlists_scanned=len(channels),
-        files_scanned=files_scanned,
-        relinked_videos=relinked_videos,
-        missing_videos=missing_videos,
-        unchanged_videos=unchanged_videos,
-        unmatched_local_files=[],
     )

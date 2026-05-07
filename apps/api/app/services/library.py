@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import re
 
@@ -26,14 +26,14 @@ VIDEO_FILE_EXTENSIONS = {
 
 @dataclass
 class LibraryRescanResult:
-    playlists_scanned: int
-    channels_scanned: int
-    folders_created: int
-    files_scanned: int
-    relinked_videos: int
-    missing_videos: int
-    unchanged_videos: int
-    unmatched_local_files: list[str]
+    playlists_scanned: int = 0
+    channels_scanned: int = 0
+    folders_created: int = 0
+    files_scanned: int = 0
+    relinked_videos: int = 0
+    missing_videos: int = 0
+    unchanged_videos: int = 0
+    unmatched_local_files: list[str] = field(default_factory=list)
 
     @property
     def matched_local_videos(self) -> int:
@@ -115,14 +115,18 @@ def relink_playlist_videos(db: Session, playlist: Playlist) -> LibraryRescanResu
     videos = db.scalars(
         select(PlaylistVideo).where(PlaylistVideo.playlist_id == playlist.id)
     ).all()
-    return _relink_videos_in_folder(Path(playlist.folder_path), videos)
+    result = _relink_videos_in_folder(Path(playlist.folder_path), videos)
+    result.playlists_scanned = 1
+    return result
 
 
 def relink_channel_videos(db: Session, channel: Channel) -> LibraryRescanResult:
     videos = db.scalars(
         select(ChannelVideo).where(ChannelVideo.channel_id == channel.id)
     ).all()
-    return _relink_videos_in_folder(Path(channel.folder_path), videos)
+    result = _relink_videos_in_folder(Path(channel.folder_path), videos)
+    result.channels_scanned = 1
+    return result
 
 
 def _relink_videos_in_folder(
@@ -168,9 +172,6 @@ def _relink_videos_in_folder(
     )
 
     return LibraryRescanResult(
-        playlists_scanned=1,
-        channels_scanned=0,
-        folders_created=0,
         files_scanned=len(folder_files),
         relinked_videos=relinked_videos,
         missing_videos=missing_videos,
