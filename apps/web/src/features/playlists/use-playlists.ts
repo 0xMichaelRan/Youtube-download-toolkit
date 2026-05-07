@@ -10,8 +10,8 @@ import {
   fetchPlaylistVideos,
   fetchPlaylists,
   openPlaylistFolder,
-  rescanLibrary,
   syncPlaylist,
+  syncSettings,
   type CreatePlaylistInput,
   type UpdatePlaylistInput,
   updatePlaylist,
@@ -160,11 +160,13 @@ export function useRescanLibrary() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => rescanLibrary(),
+    mutationFn: () => syncSettings(),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["playlists"] }),
         queryClient.invalidateQueries({ queryKey: ["playlist-videos"] }),
+        queryClient.invalidateQueries({ queryKey: ["channels"] }),
+        queryClient.invalidateQueries({ queryKey: ["settings-sync"] }),
       ]);
     },
   });

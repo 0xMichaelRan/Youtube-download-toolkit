@@ -2,21 +2,12 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.schemas.library import LibraryRescanResponse
-from app.services.library import rescan_library
+from app.schemas import AppSettingsSyncResponse
+from app.services.app_settings import sync_media_root
 
 router = APIRouter()
 
 
-@router.post("/rescan", response_model=LibraryRescanResponse)
-def rescan_library_route(db: Session = Depends(get_db)) -> LibraryRescanResponse:
-    result = rescan_library(db)
-    return LibraryRescanResponse(
-        playlists_scanned=result.playlists_scanned,
-        channels_scanned=result.channels_scanned,
-        folders_created=result.folders_created,
-        files_scanned=result.files_scanned,
-        relinked_videos=result.relinked_videos,
-        missing_videos=result.missing_videos,
-        unchanged_videos=result.unchanged_videos,
-    )
+@router.post("/rescan", response_model=AppSettingsSyncResponse)
+def rescan_library_route(db: Session = Depends(get_db)) -> AppSettingsSyncResponse:
+    return sync_media_root(db)

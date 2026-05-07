@@ -186,16 +186,6 @@ export type YouTubeIntakeResponse = {
   failed_videos: number;
 };
 
-export type LibraryRescanResponse = {
-  playlists_scanned: number;
-  channels_scanned: number;
-  folders_created: number;
-  files_scanned: number;
-  relinked_videos: number;
-  missing_videos: number;
-  unchanged_videos: number;
-};
-
 export type Activity = {
   status: string;
   operation: string | null;
@@ -389,8 +379,3 @@ export async function deletePlaylist(playlistId: string): Promise<void> {
   });
 }
 
-export async function rescanLibrary(): Promise<LibraryRescanResponse> {
-  return request<LibraryRescanResponse>("/library/rescan", {
-    method: "POST",
-  });
-}

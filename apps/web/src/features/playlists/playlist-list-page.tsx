@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ExternalLink, FolderOpen, RefreshCw, Plus, ListMusic } from "lucide-react";
+import { ExternalLink, FolderOpen, RefreshCw, Plus, ListMusic, CircleHelp } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
@@ -13,6 +13,7 @@ import {
   useRescanLibrary,
   useSyncPlaylist,
 } from "./use-playlists";
+import { Tooltip } from "../../components/ui/tooltip";
 import { FormState, initialFormState, PlaylistFilter } from "./types";
 import { CreatePlaylistModal } from "./components/create-playlist-modal";
 
@@ -92,14 +93,17 @@ export function PlaylistListPage() {
           <p className="text-muted-foreground mt-2">Manage and track your YouTube collections.</p>
         </div>
         <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            onClick={() => rescanLibrary.mutate()}
-            disabled={rescanLibrary.isPending}
-          >
-            <RefreshCw size={16} className={cn("mr-2", rescanLibrary.isPending && "animate-spin")} />
-            Rescan
-          </Button>
+          <Tooltip content="Scan the media root, update folder paths in the database, and relink videos to local files. Run this after moving files manually.">
+            <Button
+              variant="outline"
+              onClick={() => rescanLibrary.mutate()}
+              disabled={rescanLibrary.isPending}
+            >
+              <RefreshCw size={16} className={cn("mr-2", rescanLibrary.isPending && "animate-spin")} />
+              {rescanLibrary.isPending ? "Scanning..." : "Scan library"}
+              <CircleHelp size={13} className="ml-1.5 text-muted-foreground" />
+            </Button>
+          </Tooltip>
           <Button onClick={() => setIsCreateModalOpen(true)}>
             <Plus size={16} className="mr-2" />
             Add
