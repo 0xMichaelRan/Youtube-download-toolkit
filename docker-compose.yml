@@ -20,27 +20,27 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
     ports:
-      - "8001:8001"
+      - "8017:8017"
     environment:
       - DATABASE_URL=postgresql://postgres:postgres@db:5432/ytdown
       - MEDIA_ROOT=/app/media
-      - ALLOWED_ORIGINS=["http://localhost:5001"]
+      - ALLOWED_ORIGINS=["http://localhost:3017"]
     volumes:
       - /Users/aa/Library/CloudStorage/OneDrive-MSFT/:/app/media
     depends_on:
       db:
         condition: service_healthy
     command: >
-      bash -c "uv run --no-sync alembic upgrade head && uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port 8001"
+      bash -c "uv run --no-sync alembic upgrade head && uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port 8017"
 
   web:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
     ports:
-      - "5001:5001"
+      - "3017:3017"
     environment:
-      - VITE_API_BASE_URL=http://localhost:8001/api
+      - VITE_API_BASE_URL=http://localhost:8017/api
     depends_on:
       - api
 

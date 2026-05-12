@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     default_cookies_browser: str | None = "round-robin"
     allowed_origins: list[str] = [
-        "http://localhost:5001",
+        "http://localhost:3017",
     ]
 
     @field_validator("database_url", mode="before")

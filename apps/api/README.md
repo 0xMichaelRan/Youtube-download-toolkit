@@ -9,7 +9,7 @@ cd apps/api
 uv run main.py
 ```
 
-This will automatically run database migrations and start the FastAPI server on port 8001.
+This will automatically run database migrations and start the FastAPI server on port 8017.
 
 ## Environment
 

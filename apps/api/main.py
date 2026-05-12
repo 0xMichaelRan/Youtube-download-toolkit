@@ -18,4 +18,4 @@ def run_migrations():
 
 if __name__ == "__main__":
     run_migrations()
-    uvicorn.run("app.main:app", host="0.0.0.0", port=8001, reload=True)
+    uvicorn.run("app.main:app", host="0.0.0.0", port=8017, reload=True)

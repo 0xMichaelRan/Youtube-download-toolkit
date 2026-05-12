@@ -9,4 +9,5 @@ pnpm install
 pnpm dev
 ```
 
-Set `VITE_API_BASE_URL` if the backend is not running at `http://localhost:8001/api`.
+Set `VITE_API_BASE_URL` if the backend is not running at `http://localhost:8017/api`.
+The default backend endpoint is `http://localhost:8017/api`.

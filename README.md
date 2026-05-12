@@ -20,8 +20,8 @@ The easiest way to run the toolkit is using Docker.
     ```
 
 2.  **Access the app**:
-    - Web UI: [http://localhost:5001](http://localhost:5001)
-    - API: [http://localhost:8001/api/health](http://localhost:8001/api/health)
+    - Web UI: [http://localhost:3017](http://localhost:3017)
+    - API: [http://localhost:8017/api/health](http://localhost:8017/api/health)
 
 3.  **Media Storage**:
     Videos are stored in the `./media` directory on your host, which is mapped to `/app/media` inside the container.
@@ -70,11 +70,13 @@ If you are on macOS or Windows and want to use the native folder picker, you sho
     pnpm dev
     ```
 
-3.  **Access the app**: [http://localhost:5001](http://localhost:5001)
+3.  **Access the app**: [http://localhost:3017](http://localhost:3017)
 
 ## Configuration
 
 Environment variables can be set in `apps/api/.env` (backend) and `apps/web/.env` (frontend, prefixed with `VITE_`).
+
+The default local ports are `3017` for the frontend and `8017` for the backend.
 
 Key Backend Variables:
 - `DATABASE_URL`: Connection string for PostgreSQL.
